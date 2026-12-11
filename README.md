@@ -18,7 +18,7 @@ Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_dem
 | Isaac Sim | 6.2.0 (소스 빌드: `~/Simulation/IsaacSim/_build/linux-x86_64/release`) |
 | Python | 3.12 (ROS 노드: 시스템 python3 / Isaac 스크립트: Isaac `python.sh`) |
 | 개발 PC | RTX 4060 Laptop GPU (Isaac RTX 렌더링·카메라에는 NVIDIA 드라이버가 정상 로딩돼 있어야 함) |
-| 실물 장비 | SO-101 leader/follower, Jetson, 손목 카메라: Part B-2 담당자 기입 |
+| 실물 장비 | SO-101 leader (`/dev/ttyACM0`) / follower (`/dev/ttyACM1`), Jetson (LeRobot 0.7.0, Docker), 손목 카메라 1대 (OpenCV index 0, 640×480, 25 fps, 추가 카메라 없음). 학습은 Google Colab T4 GPU |
 
 의존 패키지(ROS 노드): `rclpy`, `cv_bridge`, `python3-opencv`, `python3-numpy`, `python3-scipy`(오프라인 시험만), `xacro`, `robot_state_publisher`.
 
@@ -100,6 +100,8 @@ robotics_final/
 │       ├── config/line_follower.yaml, track.yaml
 │       ├── launch/partA.launch.py
 │       └── scripts/run_test.sh      # 시험 1회 실행 (출발 조건 리셋 + 출발)
+├── partB2/                          # Part B-2 실물 SO-101 ACT
+│   └── B2_ACT_학습_Colab.ipynb      # Colab ACT 학습 노트북
 └── tools/
     ├── offline_sim.py               # GPU 없이 하는 SIL 시험 (합성 카메라 + 차동구동)
     └── fake_sim_node.py             # Isaac 대용 ROS 노드 (토픽 연결 시험용)
@@ -405,6 +407,17 @@ python3 tools/fake_sim_node.py --cond A-01      # Isaac 대신 같은 토픽을 
 $ISAAC_PY isaac/run_sim.py --selftest           # Isaac 물리 자체 시험 (바퀴 명령 -> 실제 움직임)
 $ISAAC_PY isaac/run_sim.py --headless --no-camera   # 렌더링 없이 ROS·물리 연결만 시험
 ```
+
+### 9.3 ACT 평가 절차
+
+- 정책: ACT 20000 step checkpoint (비교용 10000 step), Jetson에서 실행
+- 학습 위치: 큐브 A, B (시연 각 10개) / 새 위치: N1, N2 (시연 녹화 안 함)
+- 횟수: 총 10회 = 학습 위치 5회 + 새 위치 5회
+- 시작 조건: 매 시도 같은 준비 자세, 상자 위치 고정, 조명 동일
+- 제한 시간: 20 s (모든 시도에 동일 적용)
+- 성공: 제한 시간 안에 큐브가 상자 안에 놓이고 그리퍼가 큐브에서 떨어진 상태
+- 실패 유형: 접근 실패, 파지 실패, 낙하, 시간 초과, 안전 정지. 실행 중 사람이 개입한 시도는 실패
+- 기록: 성공률을 학습 위치 / 새 위치 / 전체로 나눠 "성공/시도"로 적음 (결과는 7.8절)
 
 ## 10. 팀원 및 역할
 
