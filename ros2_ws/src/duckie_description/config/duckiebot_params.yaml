@@ -1,0 +1,66 @@
+# =============================================================================
+# Duckiebot (Part A) 치수·질량·센서 파라미터 — 단일 원본(single source of truth)
+#   - duckiebot.urdf.xacro 가 이 파일을 읽어 URDF를 만든다.
+#   - duckie_control(파이썬 노드), isaac/ 스크립트도 같은 값을 이 파일에서 읽는다.
+# 단위: 길이 m, 질량 kg, 각도 deg(명시한 경우), 속도 rad/s
+# 좌표: base_link 원점 = 좌우 바퀴 축 중심(지면에서 wheel_radius 높이),
+#       x = 전방, y = 왼쪽, z = 위 (REP-103)
+# 팀 요청: 전체 높이 약 5 cm  ->  적재함 윗면(top_height) = 0.050 m, 카메라 하우징 윗면 0.048 m
+# =============================================================================
+wheel:
+  radius: 0.020          # r  [m]  (지름 4 cm: 전체 높이 5 cm 안에 들어가도록 선택)
+  width: 0.012           # [m]
+  separation: 0.100      # L (윤거, 좌우 바퀴 중심 사이 거리) [m]  — 실제 Duckiebot DB21과 같은 값
+  mass: 0.030            # 바퀴 1개 [kg]
+  max_speed: 10.0        # 바퀴 최대 각속도 [rad/s]  (= 0.20 m/s)
+  max_torque: 0.30       # 구동 최대 토크 [N·m] (소형 기어드 DC 모터 수준)
+  drive_damping: 0.05    # 속도 드라이브 damping [N·m/(deg/s)] (= 2.86 N·m·s/rad). 공중에서 목표 5 rad/s 정확히 추종 (자체 시험)
+  # 참고(자체 시험, run_sim.py --selftest): 지면 위에서는 바퀴속도가 목표보다 낮게 수렴하며 damping·maxForce·
+  #   반복횟수와 무관하고 물리 dt 에만 좌우됨 (PhysX 접촉-드라이브 solver 특성). 캐스터 마찰 0.10 기준
+  #   dt 1/60: 전진 -10 %, 제자리회전 -25 %  /  dt 1/240 (기본): 전진 -2 %, 회전 -6 %, 명령 0 드리프트 0.
+  #   남은 오차는 폐루프(영상) 주행에서 보정되고, 도킹 정지는 영상 기준이라 속도 오차와 무관.
+  friction_static: 1.0
+  friction_dynamic: 0.9
+
+chassis:
+  length: 0.140          # [m]
+  width: 0.084           # [m]  (바퀴 안쪽면 0.044 m 보다 좁게)
+  height: 0.022          # [m]
+  x_offset: 0.035        # 섀시 중심의 x (바퀴축 기준, 앞쪽 +) [m] -> 섀시 x 범위 -0.035 ~ 0.105
+  ground_clearance: 0.007  # 섀시 바닥면 높이 [m]
+  mass: 0.400            # 배터리·보드 포함 [kg]
+
+caster:                  # 앞쪽 보조 바퀴(볼 캐스터) — 낮은 마찰 구로 모델링
+  radius: 0.007
+  x: 0.085
+  mass: 0.010
+  friction: 0.10         # 볼 캐스터 구름저항 근사. 0 이면 PhysX 에서 명령 0 인데도 뒤로 ~2 mm/s,
+                         # 0.7 deg/s 씩 미끄러짐(자체 시험). 0.05 부터 사라짐 -> 여유 두고 0.10 (min 결합)
+
+cargo:                   # 적재함 (통합 미션에서 SO-101이 큐브를 싣는 곳)
+  length: 0.080          # 바깥 치수 x [m]
+  width: 0.080           # 바깥 치수 y [m]
+  floor_thickness: 0.003
+  wall_thickness: 0.003
+  top_height: 0.050      # 벽 윗면 높이 (지면 기준) [m]  <- 팀 요청 "높이 5 cm"
+  x: 0.015               # 적재함 중심 x (바퀴축 기준) [m]
+  mass: 0.050
+
+camera:                  # 전방 카메라 (바닥의 라인이 보이도록 아래로 기울임)
+  x: 0.108               # 광학 중심 x (바퀴축 기준) [m]
+  z: 0.040               # 광학 중심 높이 (지면 기준) [m]
+  pitch_deg: 40.0        # 아래로 기울인 각 [deg]
+  width: 320             # 해상도 [px]
+  height: 240
+  hfov_deg: 90.0         # 수평 화각 [deg]  -> fx = fy = 160 px
+  fps: 30
+  housing: [0.016, 0.030, 0.019]   # 하우징 크기 x, y, z [m]
+  housing_x: 0.100
+  mass: 0.020
+
+led:
+  panel: [0.020, 0.050, 0.004]     # 섀시 윗면 LED 패널 (위에서 보이도록) x, y, z [m]
+  panel_x: 0.074
+  front_radius: 0.004              # 앞면 LED 2개
+  front_y: 0.030
+  front_z: 0.018                   # 지면 기준 높이 [m]

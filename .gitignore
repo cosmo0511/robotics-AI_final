@@ -1,0 +1,9 @@
+# colcon
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+# python
+__pycache__/
+*.pyc
+# 시험 출력 (보고서에 옮길 값은 docs/ 로 복사)
+duckie_tests/

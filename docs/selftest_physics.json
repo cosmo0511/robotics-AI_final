@@ -1,0 +1,96 @@
+{
+ "dt": 0.004166666666666667,
+ "device": "cpu",
+ "rest_z_base_link": 0.02,
+ "forward_5rad_s": {
+  "cmd_wl": 5.0,
+  "cmd_wr": 5.0,
+  "v_expected": 0.1,
+  "v_measured": 0.0978,
+  "w_expected": 0.0,
+  "w_measured": 0.0028,
+  "wheel_vel_meas": [
+   4.903,
+   4.894
+  ],
+  "z_base": 0.02
+ },
+ "spin_left": {
+  "cmd_wl": -2.5,
+  "cmd_wr": 2.5,
+  "v_expected": 0.0,
+  "v_measured": 0.0003,
+  "w_expected": 1.0,
+  "w_measured": 0.9376,
+  "wheel_vel_meas": [
+   -2.336,
+   2.312
+  ],
+  "z_base": 0.02
+ },
+ "arc": {
+  "cmd_wl": 4.0,
+  "cmd_wr": 6.0,
+  "v_expected": 0.1,
+  "v_measured": 0.0954,
+  "w_expected": 0.4,
+  "w_measured": 0.3852,
+  "wheel_vel_meas": [
+   3.915,
+   5.87
+  ],
+  "z_base": 0.02
+ },
+ "left_only": {
+  "cmd_wl": 5.0,
+  "cmd_wr": 0.0,
+  "v_expected": 0.05,
+  "v_measured": 0.0446,
+  "w_expected": -1.0,
+  "w_measured": -0.9425,
+  "wheel_vel_meas": [
+   4.798,
+   0.087
+  ],
+  "z_base": 0.02
+ },
+ "right_only": {
+  "cmd_wl": 0.0,
+  "cmd_wr": 5.0,
+  "v_expected": 0.05,
+  "v_measured": 0.0445,
+  "w_expected": 1.0,
+  "w_measured": 0.9467,
+  "wheel_vel_meas": [
+   0.067,
+   5.193
+  ],
+  "z_base": 0.02
+ },
+ "stop": {
+  "cmd_wl": 0.0,
+  "cmd_wr": 0.0,
+  "v_expected": 0.0,
+  "v_measured": 0.0,
+  "w_expected": 0.0,
+  "w_measured": 0.0,
+  "wheel_vel_meas": [
+   -0.001,
+   0.003
+  ],
+  "z_base": 0.02
+ },
+ "idle_10s": {
+  "cmd_wl": 0.0,
+  "cmd_wr": 0.0,
+  "v_expected": 0.0,
+  "v_measured": 0.0,
+  "w_expected": 0.0,
+  "w_measured": 0.0,
+  "wheel_vel_meas": [
+   0.003,
+   0.008
+  ],
+  "z_base": 0.02
+ }
+}

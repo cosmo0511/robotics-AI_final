@@ -1,0 +1,44 @@
+# line_follower / duckie_base 파라미터 (오프라인 SIL 시험으로 1차 조정, Isaac Sim 시험 후 갱신)
+line_follower:
+  ros__parameters:
+    use_sim_time: true
+    auto_start: true
+    arrive_settle_time: 0.5      # 정지 후 이 시간 [s] 뒤 /mission/arrived 발행
+    image_timeout: 0.5           # 영상이 끊기면 정지
+    led_on_arrival: true
+    publish_debug_image: true
+    detector.roi_top: 0.55       # 검은 라인 관심 영역: 영상 아래 45 %
+    detector.red_roi_top: 0.30   # 정지선 관심 영역: 영상 아래 70 %
+    detector.black_v_max: 120    # 검은색: V <= 120 (Isaac 렌더링: 라인 V≈71~74, 바닥 V≥226 / 합성영상: 라인 25, 바닥 ≥184)
+    detector.red_h_low: 10       # 빨강: H <= 10 또는 H >= 170, S >= 100, V >= 70
+    detector.red_h_high: 170
+    detector.red_s_min: 100
+    detector.red_v_min: 70
+    detector.min_line_area: 120
+    detector.min_red_area: 150
+    control.v_max: 0.12          # [m/s]
+    control.v_min: 0.04
+    control.v_approach: 0.045
+    control.k_slow: 1.0
+    control.kp: 2.2              # w = -kp*e - kd*de/dt  [rad/s]
+    control.kd: 0.10
+    control.w_max: 2.0
+    control.stop_row: 170.0      # 정지 기준 행 [px] -> 카메라 앞 2.56 cm 에 정지선 중심 (docs 3.3절)
+    control.red_confirm_frames: 2
+    control.lost_frames: 3
+    control.search_w: 0.9
+    control.search_default_dir: -1
+    control.search_timeout: 10.0
+
+duckie_base:
+  ros__parameters:
+    use_sim_time: true
+    cmd_timeout: 0.5
+    rate: 30.0
+
+dock_evaluator:
+  ros__parameters:
+    use_sim_time: true
+    settle_time: 1.0
+    stop_row: 170.0
+    csv_path: ~/duckie_tests/partA_results.csv

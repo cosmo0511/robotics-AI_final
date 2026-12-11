@@ -1,0 +1,6 @@
+# Duckiebot LED 색 변경 서비스 (/duckie_led_control)
+# color: red | green | blue | white | off   (대소문자 무관)
+string color
+---
+bool success
+string message

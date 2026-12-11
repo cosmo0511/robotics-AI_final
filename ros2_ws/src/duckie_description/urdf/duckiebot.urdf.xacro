@@ -1,0 +1,235 @@
+<?xml version="1.0"?>
+<!--
+  Duckiebot (Part A) — 직접 설계한 차동구동 로봇 모델
+  구성: chassis · 좌우 구동 바퀴 · 앞쪽 볼 캐스터 · LED(패널 + 앞면 2개) · 아래로 기울인 전방 카메라 · 적재함
+  모든 치수·질량은 ../config/duckiebot_params.yaml 에서 읽는다 (단일 원본).
+
+  변환:  xacro duckiebot.urdf.xacro params:=<yaml 절대경로> > duckiebot.urdf
+         (params 인자를 생략하면 패키지 설치 경로의 yaml 사용)
+-->
+<robot name="duckiebot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="params" default="$(find duckie_description)/config/duckiebot_params.yaml"/>
+  <xacro:property name="P" value="${xacro.load_yaml('$(arg params)')}"/>
+
+  <!-- ===== 파라미터 ===== -->
+  <xacro:property name="r"      value="${P['wheel']['radius']}"/>
+  <xacro:property name="ww"     value="${P['wheel']['width']}"/>
+  <xacro:property name="L"      value="${P['wheel']['separation']}"/>
+  <xacro:property name="m_w"    value="${P['wheel']['mass']}"/>
+  <xacro:property name="c"      value="${P['chassis']}"/>
+  <xacro:property name="cs"     value="${P['caster']}"/>
+  <xacro:property name="cg"     value="${P['cargo']}"/>
+  <xacro:property name="cam"    value="${P['camera']}"/>
+  <xacro:property name="led"    value="${P['led']}"/>
+
+  <!-- 지면 높이 zg -> base_link 기준 z 로 바꾸는 식: z = zg - r -->
+  <xacro:property name="ch_zc"  value="${c['ground_clearance'] + c['height']/2.0 - r}"/>
+  <xacro:property name="ch_top" value="${c['ground_clearance'] + c['height']}"/>   <!-- 지면 기준 섀시 윗면 -->
+  <xacro:property name="wall_h" value="${cg['top_height'] - ch_top - cg['floor_thickness']}"/>
+  <xacro:property name="ix"     value="${cg['length']/2.0 - cg['wall_thickness']/2.0}"/>
+  <xacro:property name="iy"     value="${cg['width']/2.0 - cg['wall_thickness']/2.0}"/>
+
+  <!-- ===== 재질(색) ===== -->
+  <material name="duckie_yellow"><color rgba="1.0 0.80 0.10 1.0"/></material>
+  <material name="dark_gray"><color rgba="0.15 0.15 0.15 1.0"/></material>
+  <material name="tire_black"><color rgba="0.05 0.05 0.05 1.0"/></material>
+  <material name="silver"><color rgba="0.70 0.70 0.72 1.0"/></material>
+  <material name="cargo_wood"><color rgba="0.80 0.62 0.40 1.0"/></material>
+  <material name="led_off"><color rgba="0.25 0.25 0.25 1.0"/></material>
+
+  <!-- ===== 관성 매크로 (균일 밀도 직육면체 · 원기둥 · 구) ===== -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(y*y+z*z)/12.0}" ixy="0" ixz="0"
+               iyy="${m*(x*x+z*z)/12.0}" iyz="0"
+               izz="${m*(x*x+y*y)/12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="box" params="name x y z ox oy oz mat">
+    <visual name="${name}">
+      <origin xyz="${ox} ${oy} ${oz}" rpy="0 0 0"/>
+      <geometry><box size="${x} ${y} ${z}"/></geometry>
+      <material name="${mat}"/>
+    </visual>
+    <collision name="${name}">
+      <origin xyz="${ox} ${oy} ${oz}" rpy="0 0 0"/>
+      <geometry><box size="${x} ${y} ${z}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- ===== base_footprint (지면) / base_link (바퀴축 중심) ===== -->
+  <link name="base_footprint"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${r}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- 섀시: 노란 차체 -->
+  <link name="base_link">
+    <xacro:box name="chassis" x="${c['length']}" y="${c['width']}" z="${c['height']}"
+               ox="${c['x_offset']}" oy="0" oz="${ch_zc}" mat="duckie_yellow"/>
+    <inertial>
+      <origin xyz="${c['x_offset']} 0 ${ch_zc}" rpy="0 0 0"/>
+      <mass value="${c['mass']}"/>
+      <inertia ixx="${c['mass']*(c['width']**2 + c['height']**2)/12.0}" ixy="0" ixz="0"
+               iyy="${c['mass']*(c['length']**2 + c['height']**2)/12.0}" iyz="0"
+               izz="${c['mass']*(c['length']**2 + c['width']**2)/12.0}"/>
+    </inertial>
+  </link>
+
+  <!-- ===== 구동 바퀴 (continuous, 축 = +y : 양의 회전 = 전진) ===== -->
+  <xacro:macro name="wheel" params="side y">
+    <link name="${side}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${r}" length="${ww}"/></geometry>
+        <material name="tire_black"/>
+      </visual>
+      <visual name="hub">
+        <origin xyz="0 ${0.5*ww*(1 if y > 0 else -1)} 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${0.45*r}" length="0.002"/></geometry>
+        <material name="silver"/>
+      </visual>
+      <!-- 충돌 형상은 같은 반경의 구(sphere).
+           시험 결과: Isaac Sim 6.2 (PhysX CPU) 에서 UsdGeom.Cylinder 충돌체는 지면과 접촉하지 않아 바퀴가 바닥을
+           통과했고, 구 충돌체는 접지점(바퀴축 아래 r) 이 같으면서 가장 매끄럽게 굴렀다 (docs/partA_report.md 2.4절). -->
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="${r}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="${m_w}"/>
+        <!-- 원기둥: 회전축(y) = m r^2 / 2, 나머지 = m(3r^2 + h^2)/12 -->
+        <inertia ixx="${m_w*(3*r*r + ww*ww)/12.0}" ixy="0" ixz="0"
+                 iyy="${m_w*r*r/2.0}" iyz="0"
+                 izz="${m_w*(3*r*r + ww*ww)/12.0}"/>
+      </inertial>
+    </link>
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${side}_wheel_link"/>
+      <origin xyz="0 ${y} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="${P['wheel']['max_torque']}" velocity="${P['wheel']['max_speed']}"/>
+      <dynamics damping="0.0" friction="0.0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel side="left"  y="${L/2.0}"/>
+  <xacro:wheel side="right" y="${-L/2.0}"/>
+
+  <!-- ===== 볼 캐스터 (고정, 마찰 0 재질은 Isaac Sim 변환 시 지정) ===== -->
+  <link name="caster_link">
+    <visual>
+      <geometry><sphere radius="${cs['radius']}"/></geometry>
+      <material name="silver"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="${cs['radius']}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${cs['mass']}"/>
+      <inertia ixx="${0.4*cs['mass']*cs['radius']**2}" ixy="0" ixz="0"
+               iyy="${0.4*cs['mass']*cs['radius']**2}" iyz="0"
+               izz="${0.4*cs['mass']*cs['radius']**2}"/>
+    </inertial>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="${cs['x']} 0 ${cs['radius'] - r}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===== 적재함 (바닥판 + 벽 4개, 윗면 = 지면에서 top_height) ===== -->
+  <link name="cargo_link">
+    <xacro:box name="cargo_floor" x="${cg['length']}" y="${cg['width']}" z="${cg['floor_thickness']}"
+               ox="0" oy="0" oz="${cg['floor_thickness']/2.0}" mat="cargo_wood"/>
+    <xacro:box name="cargo_wall_front" x="${cg['wall_thickness']}" y="${cg['width']}" z="${wall_h}"
+               ox="${ix}" oy="0" oz="${cg['floor_thickness'] + wall_h/2.0}" mat="cargo_wood"/>
+    <xacro:box name="cargo_wall_back" x="${cg['wall_thickness']}" y="${cg['width']}" z="${wall_h}"
+               ox="${-ix}" oy="0" oz="${cg['floor_thickness'] + wall_h/2.0}" mat="cargo_wood"/>
+    <xacro:box name="cargo_wall_left" x="${cg['length'] - 2*cg['wall_thickness']}" y="${cg['wall_thickness']}" z="${wall_h}"
+               ox="0" oy="${iy}" oz="${cg['floor_thickness'] + wall_h/2.0}" mat="cargo_wood"/>
+    <xacro:box name="cargo_wall_right" x="${cg['length'] - 2*cg['wall_thickness']}" y="${cg['wall_thickness']}" z="${wall_h}"
+               ox="0" oy="${-iy}" oz="${cg['floor_thickness'] + wall_h/2.0}" mat="cargo_wood"/>
+    <inertial>
+      <origin xyz="0 0 ${(cg['floor_thickness'] + wall_h)/2.0}" rpy="0 0 0"/>
+      <mass value="${cg['mass']}"/>
+      <inertia ixx="${cg['mass']*(cg['width']**2 + (wall_h+cg['floor_thickness'])**2)/12.0}" ixy="0" ixz="0"
+               iyy="${cg['mass']*(cg['length']**2 + (wall_h+cg['floor_thickness'])**2)/12.0}" iyz="0"
+               izz="${cg['mass']*(cg['length']**2 + cg['width']**2)/12.0}"/>
+    </inertial>
+  </link>
+  <joint name="cargo_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="cargo_link"/>
+    <!-- 적재함 바닥면 = 섀시 윗면 -->
+    <origin xyz="${cg['x']} 0 ${ch_top - r}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===== 카메라 하우징 + 카메라 (아래로 pitch_deg 기울임) ===== -->
+  <link name="camera_mount_link">
+    <xacro:box name="camera_housing" x="${cam['housing'][0]}" y="${cam['housing'][1]}" z="${cam['housing'][2]}"
+               ox="0" oy="0" oz="${cam['housing'][2]/2.0}" mat="dark_gray"/>
+    <xacro:box_inertia m="${cam['mass']}" x="${cam['housing'][0]}" y="${cam['housing'][1]}" z="${cam['housing'][2]}"/>
+  </link>
+  <joint name="camera_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_mount_link"/>
+    <origin xyz="${cam['housing_x']} 0 ${ch_top - r}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- camera_link: x 전방, z 위 (REP-103). pitch 양수 = 고개 숙임 -->
+  <link name="camera_link">
+    <visual name="lens">
+      <origin xyz="-0.002 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="0.005" length="0.004"/></geometry>
+      <material name="tire_black"/>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="${cam['x']} 0 ${cam['z'] - r}" rpy="0 ${cam['pitch_deg']*pi/180.0} 0"/>
+  </joint>
+  <!-- 광학 좌표계: z 전방(광축), x 오른쪽, y 아래 (sensor_msgs/Image 규약) -->
+  <link name="camera_optical_link"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_link"/>
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- ===== LED (Isaac Sim에서 /duckie/led_state 에 따라 색 변경) ===== -->
+  <link name="led_panel_link">
+    <visual name="led_panel">
+      <origin xyz="0 0 ${led['panel'][2]/2.0}" rpy="0 0 0"/>
+      <geometry><box size="${led['panel'][0]} ${led['panel'][1]} ${led['panel'][2]}"/></geometry>
+      <material name="led_off"/>
+    </visual>
+  </link>
+  <joint name="led_panel_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="led_panel_link"/>
+    <origin xyz="${led['panel_x']} 0 ${ch_top - r}" rpy="0 0 0"/>
+  </joint>
+  <xacro:macro name="front_led" params="side y">
+    <link name="led_front_${side}_link">
+      <visual name="led_front_${side}">
+        <geometry><sphere radius="${led['front_radius']}"/></geometry>
+        <material name="led_off"/>
+      </visual>
+    </link>
+    <joint name="led_front_${side}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="led_front_${side}_link"/>
+      <origin xyz="${c['x_offset'] + c['length']/2.0} ${y} ${led['front_z'] - r}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:front_led side="left"  y="${led['front_y']}"/>
+  <xacro:front_led side="right" y="${-led['front_y']}"/>
+
+</robot>
