@@ -239,8 +239,8 @@ $ISAAC_PY isaac/run_sim.py --headless --no-camera   # 렌더링 없이 ROS·물�
 ## 10. 팀원 및 역할
 
 | 팀원 | 담당 |
-|---|---|---|
+|---|---|
 | _홍다경_ | Part A: Duckiebot 모델·ROS 2 제어·라인 추종·도킹 |
-| _(이름)_ | Part B-1 |
-| _(이름)_ | Part B-2 |
-| _(이름)_ | 통합 미션 |
+| _김미송_ | Part B-1 |
+| _이주은_ | Part B-2 |
+| _김송연_ | 통합 미션 |
