@@ -53,7 +53,7 @@ Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_dem
 | 신호 | 발행 | 구독 | 의미 |
 |---|---|---|---|
 | `/mission/arrived` | `line_follower` | mission manager | 도킹 정지 완료 |
-| 적재 시작 명령 | mission manager | SO-101 팔 제어 노드 | Part B-1 담당자 기입 |
+| 적재 시작 명령 | mission manager | SO-101 팔 제어 노드 | `/mission/load_start` (std_msgs/Empty) |
 | `/mission/loaded` | SO-101 팔 제어 노드 | mission manager | 적재 완료 |
 | `/duckie_led_control` 호출 | mission manager | `duckie_base` | 도착 → `green`, 적재 완료 → `blue` |
 
@@ -182,7 +182,7 @@ ros2 topic hz /duckie/camera/image_raw                                          
 ω_L = (v − L·ω/2) / r, ω_R = (v + L·ω/2) / r. 바퀴 최대 10 rad/s를 넘으면 두 바퀴를 같은 비율로 줄여 회전 반경을 유지한다.
 
 ## 6. Part B-1: SO-101 시뮬레이션 실행
-_(Part B-1 담당자 작성)_
+`partB1/SO-ARM100/Simulation/SO101/so101_new_calib/configuration/so101_new_calib_base.usd.zip`은 GitHub 업로드 용량 제한(25MB) 때문에 압축했다. 쓰기 전에 같은 폴더에서 압축을 풀어야 장면을 열었을 때 로봇이 보인다.
 
 ## 7. Part B-2: 실물 SO-101 ACT
 _(Part B-2 담당자 작성)_
