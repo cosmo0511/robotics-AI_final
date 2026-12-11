@@ -184,6 +184,96 @@ ros2 topic hz /duckie/camera/image_raw                                          
 ## 6. Part B-1: SO-101 시뮬레이션 실행
 `partB1/SO-ARM100/Simulation/SO101/so101_new_calib/configuration/so101_new_calib_base.usd.zip`은 GitHub 업로드 용량 제한(25MB) 때문에 압축했다. 쓰기 전에 같은 폴더에서 압축을 풀어야 장면을 열었을 때 로봇이 보인다.
 
+담당: 김미송. 관절 표, 경로점 표, 보정값, 시험 기록은 Part B-1 전달 문서 참고.
+
+### 6.1 개발 환경과 파일
+
+| 항목 | 값 |
+|---|---|
+| Isaac Sim | 5.1.0 (도커, `hiwonder-rospider/docker/isaaclab` compose의 `base` 서비스) |
+| ROS 2 | 컨테이너 안 Humble. 쓰는 메시지(`sensor_msgs/JointState`, `std_msgs/Empty`, `std_msgs/String`)는 Jazzy와 같음 |
+| leader arm | LeRobot 0.6.0 (`SO101Leader`, `/dev/ttyACM0`) |
+
+| 파일 | 내용 |
+|---|---|
+| `partB1/so101_scene.usd` | SO-101, 바닥, 빨간 큐브, ROS 2 관절 그래프 (테스트용 파란 상자 `FakeCargo` 포함) |
+| `partB1/SO-ARM100/Simulation/SO101/` | 임포트한 URDF와 변환 USD (TheRobotStudio/SO-ARM100) |
+| `partB1/waypoint_node.py` | R3 경로점 Pick-and-Place |
+| `partB1/teleop_node.py` | R4 원격조작 (leader 값 → `/so101/joint_command`) |
+| `partB1/leader_udp_sender.py` | 실물 leader arm 읽기 (호스트, LeRobot) |
+| `partB1/teleop_calib.json` | R4 보정값 (관절별 0점, 방향) |
+| `partB1/joint_log_*.csv` | R3 시험 관절 명령 로그 |
+
+### 6.2 토픽
+
+| 이름 | 타입 | 발행 | 구독 | 의미 |
+|---|---|---|---|---|
+| `/so101/joint_command` | `sensor_msgs/JointState` | `waypoint_node`, `teleop_node` | Isaac (ArticulationController) | 관절 목표 [rad] |
+| `/so101/joint_states` | `sensor_msgs/JointState` | Isaac | `waypoint_node` | 현재 관절 [rad] |
+| `/mission/load_start` | `std_msgs/Empty` | mission manager | `waypoint_node` | 적재 시작 |
+| `/mission/loaded` | `std_msgs/Empty` | `waypoint_node` | mission manager | 경로점 실행 완료 (1회) |
+| `/so101/mode` | `std_msgs/String` | 사용자, mission manager | 두 노드 | `waypoint`(기본) 또는 `teleop` |
+| `/so101/reset` | `std_msgs/Empty` | 사용자 | `waypoint_node` | 다음 적재를 위해 IDLE로 |
+| `/so101/teleop_zero` | `std_msgs/Empty` | 사용자 | `teleop_node` | leader를 L자로 잡고 0점 저장 |
+| `/so101/teleop_flip` | `std_msgs/String` | 사용자 | `teleop_node` | 지정 관절 방향 반전 |
+
+관절 순서: `shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper` (그리퍼 1.2 rad = 열림, 0.0 = 닫힘).
+
+중복 신호 처리: `waypoint_node`는 IDLE → RUNNING → DONE 상태를 가진다. `/mission/load_start`는 IDLE이면서 `waypoint` 모드일 때만 받고, 그 밖에는 무시한다. `/mission/loaded`는 DONE으로 바뀔 때 1회만 발행한다. 실행 중 모드가 바뀌면 즉시 멈춘다.
+
+### 6.3 실행
+
+```bash
+# T1: Isaac Sim (도커)
+xhost +local:root
+docker compose -f ~/hiwonder-rospider/docker/isaaclab/docker-compose.yml run --rm \
+  -v ~/so101_project:/workspace/so101_project --name b1-isaac base
+source /opt/isaaclab-scripts/isaac-env.sh
+export OMNI_KIT_ALLOW_ROOT=1
+isaacsim --allow-root        # File -> Open: /workspace/so101_project/so101_scene.usd, ▶ Play
+
+# T2: ROS 2 쉘 (Isaac conda 환경과 Python 버전이 달라서 --norc 로 들어감)
+docker exec -it b1-isaac bash --norc
+source /opt/ros/humble/setup.bash
+export ROS_DOMAIN_ID=0
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+cd /workspace/so101_project
+```
+
+R3 경로점 Pick-and-Place:
+
+```bash
+python3 waypoint_node.py           # /mission/load_start 대기
+python3 waypoint_node.py --now     # 단독 시험: 바로 1회 실행
+ros2 topic pub -t 1 /mission/load_start std_msgs/msg/Empty "{}"
+ros2 topic echo /mission/loaded
+ros2 topic pub -t 1 /so101/reset std_msgs/msg/Empty "{}"
+```
+
+R4 원격조작 (leader arm USB를 노트북에 연결):
+
+```bash
+# 호스트
+sudo chmod 666 /dev/ttyACM0
+~/miniforge3/envs/lerobot_0.6/bin/python leader_udp_sender.py /dev/ttyACM0
+# ROS 2 쉘
+python3 teleop_node.py
+ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: teleop}"     # 원격조작
+ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: waypoint}"   # 경로점
+```
+
+### 6.4 시험 결과
+
+| ID | 조건 | 큐브 최종 위치 (m, SO-101 기준) | 결과 |
+|---|---|---|---|
+| B-01~B-03 | 큐브 (0.20, 0, 0.0125), 바닥에 놓기 | (0.000, 0.207, 0.012) 3회 | 3/3 성공 |
+| B-04 | 가짜 적재함(중심 (0, 0.20), 윗면 0.05 m) 위에 놓기 | (-0.001, 0.207, 0.062) | 성공 |
+
+### 6.5 통합 배치
+
+- SO-101 기준 좌표: 큐브 (0.20, 0, 0.0125), 적재함 중심 목표 (0, 0.20)
+- Part A 적재함 중심 (0.850, 0.711)에 맞추려면 SO-101 베이스를 월드 (1.05, 0.711), 방향 +90°에 둔다. 이때 큐브는 월드 (1.05, 0.911)로, 적재 구역 판(중심 (1.06, 0.93)) 안에 놓인다.
+
 ## 7. Part B-2: 실물 SO-101 ACT
 _(Part B-2 담당자 작성)_
 
