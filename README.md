@@ -278,8 +278,10 @@ ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: waypoint}"   # 경�
 - SO-101 기준 좌표: 큐브 (0.20, 0, 0.0125), 적재함 중심 목표 (0, 0.20)
 - Part A 적재함 중심 (0.850, 0.711)에 맞추려면 SO-101 베이스를 월드 (1.05, 0.711), 방향 +90°에 둔다. 이때 큐브는 월드 (1.05, 0.911)로, 적재 구역 판(중심 (1.06, 0.93)) 안에 놓인다.
 
+
 ## 7. Part B-2: 실물 SO-101 ACT
 담당: 이주은. 손목 카메라 영상과 관절값으로 ACT 정책을 모방학습해 실물 SO-101이 큐브를 상자에 넣게 한다. 자세한 설계·평가는 Part B-2 보고서 참고.
+
 ### 7.1 장비와 환경
 | 항목 | 값 |
 |---|---|
@@ -287,78 +289,72 @@ ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: waypoint}"   # 경�
 | 제어 PC | Jetson (팀 g4), LeRobot **0.7.0** (Docker 컨테이너) |
 | 카메라 | 손목 카메라 1대, OpenCV index 0, 640×480, 25 fps (`observation.images.wrist`) |
 | 학습 | Google Colab T4 GPU, LeRobot 0.7.0 (`lerobot[training]==0.7.0`) |
+
 ### 7.2 파일
 | 파일 | 내용 |
 |---|---|
 | `partB2/b2_rec.sh` | Jetson 녹화 스크립트 (아래 7.4 명령) |
 | `partB2/B2_ACT_학습_Colab.ipynb` | Colab 학습 노트북 (0번부터 순서대로 실행, 출력 지움) |
 | `docs/evidence/partB2_loss_curve.png` | 학습 손실 곡선 (loss, l1_loss, kld_loss) |
+
 ### 7.3 보정 (처음 한 번)
 ```bash
 lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM1 --robot.id=follower_g4
 lerobot-calibrate --teleop.type=so101_leader --teleop.port=/dev/ttyACM0 --teleop.id=leader_g4
 ```
+
 ### 7.4 시연 녹화 (Jetson)
 시연 20개, 1개당 20 s, 리셋 15 s. 큐브 위치 A·B 각 10개, 상자 위치 고정.
 ```bash
 lerobot-record \
-  
---robot.type=so101_follower --robot.port=/dev/ttyACM1 --robot.id=follower_g4 \
-  
---robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 25}}" \
-  
---teleop.type=so101_leader --teleop.port=/dev/ttyACM0 --teleop.id=leader_g4 \
-  
---dataset.repo_id=local/so101_b2_g4 --dataset.root=/root/so101_lab/data/so101_b2_g4 \
-  
---dataset.num_episodes=20 --dataset.episode_time_s=20 --dataset.reset_time_s=15 \
-  
---dataset.single_task="Pick up the cube and put it in the box" --dataset.push_to_hub=false
+  --robot.type=so101_follower --robot.port=/dev/ttyACM1 --robot.id=follower_g4 \
+  --robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 25}}" \
+  --teleop.type=so101_leader --teleop.port=/dev/ttyACM0 --teleop.id=leader_g4 \
+  --dataset.repo_id=local/so101_b2_g4 --dataset.root=/root/so101_lab/data/so101_b2_g4 --dataset.fps=25 \
+  --dataset.num_episodes=20 --dataset.episode_time_s=20 --dataset.reset_time_s=15 \
+  --dataset.single_task="Pick up the cube and put it in the box" --dataset.push_to_hub=false
 ```
 결과: 20 에피소드, 10,583 프레임, 25 fps.
+
 ### 7.5 학습 (Colab)
-1. 
-데이터셋 폴더를 `so101_b2_g4.tar.gz` 로 압축해 Google Drive `내 드라이브/so101/` 에 올린다.
-2. 
-`partB2/B2_ACT_학습_Colab.ipynb` 를 Colab에서 열고 런타임을 T4 GPU로 바꾼 뒤 0번부터 순서대로 실행한다.
+1. 데이터셋 폴더를 `so101_b2_g4.tar.gz` 로 압축해 Google Drive `내 드라이브/so101/` 에 올린다.
+2. `partB2/B2_ACT_학습_Colab.ipynb` 를 Colab에서 열고 런타임을 T4 GPU로 바꾼 뒤 0번부터 순서대로 실행한다.
 노트북 안의 학습 명령:
 ```bash
 lerobot-train --dataset.repo_id=local/so101_b2_g4 --dataset.root=/content/data/so101_b2_g4 \
-  
---policy.type=act --policy.device=cuda --policy.push_to_hub=false \
-  
---batch_size=8 --steps=30000 --num_workers=2 --save_freq=1000 \
-  
---output_dir=/content/outputs/train/act_b2_g4 --job_name=act_b2_g4
+  --policy.type=act --policy.device=cuda --policy.push_to_hub=false \
+  --batch_size=8 --steps=30000 --num_workers=2 --save_freq=1000 \
+  --output_dir=/content/outputs/train/act_b2_g4 --job_name=act_b2_g4
 ```
-설정: ACT 기본값 (chunk_size 100, n_action_steps 100, temporal ensembling 없음), AdamW lr 1e-5, seed 1000, 약 52M 파라미터. T4에서 30,000 step에 2시간 53분 (약 22.7 epoch). loss 6.809 (step 200) → 0.086 (step 30000).
+설정: ACT 기본값 (chunk_size 100, n_action_steps 100, temporal ensembling 없음), AdamW lr 1e-5, seed 1000, 약 52M 파라미터. T4에서 30,000 step에 2시간 53분 (약 22.7 epoch). loss 6.809 (step 200) → 0.086 (step 30000). 1000 step마다 체크포인트를 저장했고, Drive에는 비교용 10000·20000 step 모델만 남아 있다.
 ![ACT 손실 곡선](docs/evidence/partB2_loss_curve.png)
+
 ### 7.6 실행 (학습한 정책으로 로봇 움직이기)
-모델 압축을 Jetson에 풀어 `pretrained_model` 폴더를 지정한다. 평가에는 20000 step 모델을 쓰고, 10000 step 모델과 비교한다.
+LeRobot 0.7.0에서는 정책 실행을 `lerobot-record`가 아니라 `lerobot-rollout`으로 한다 (`lerobot-record`는 데이터 수집 전용). Drive의 `models_act_b2_g4/020000` 폴더를 Jetson에 복사해 그 안의 `pretrained_model` 폴더를 지정한다. 평가에는 20000 step 모델을 쓰고, 10000 step 모델과 비교한다 (30000 step 모델은 Drive 용량 부족으로 저장되지 않음).
 ```bash
-lerobot-record \
-  
---robot.type=so101_follower --robot.port=/dev/ttyACM1 --robot.id=follower_g4 \
-  
---robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 25}}" \
-  
---policy.path=<모델 폴더>/020000/pretrained_model \
-  
---dataset.repo_id=local/eval_so101_b2_g4 --dataset.num_episodes=10 \
-  
---dataset.episode_time_s=20 --dataset.single_task="Pick up the cube and put it in the box" --dataset.push_to_hub=false
+lerobot-rollout \
+  --strategy.type=episodic \
+  --policy.path=<모델 폴더>/020000/pretrained_model \
+  --robot.type=so101_follower --robot.port=/dev/ttyACM1 --robot.id=follower_g4 \
+  --robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 25}}" \
+  --fps=25 \
+  --dataset.repo_id=local/eval_so101_b2_g4 --dataset.root=/root/so101_lab/data/eval_so101_b2_g4 --dataset.fps=25 \
+  --dataset.num_episodes=10 --dataset.episode_time_s=20 --dataset.reset_time_s=15 \
+  --dataset.single_task="Pick up the cube and put it in the box" --dataset.push_to_hub=false
 ```
+시도 사이(리셋 15 s)에 큐브를 다음 위치에 놓는다. 오른쪽 화살표(→) 키: 현재 시도 일찍 끝내기, Esc 키: 평가 중단. 10000 step 비교 때는 `--policy.path`를 `010000`으로, 저장 이름을 `eval_so101_b2_g4_10k`로 바꾼다.
+ 
 ### 7.7 데이터셋·모델 다운로드
 모델(각 약 180 MB)과 데이터셋은 용량이 커서 저장소에 넣지 않고 링크로 둔다.
 | 항목 | 링크 |
 |---|---|
-| 데이터셋 `so101_b2_g4.tar.gz` (20 에피소드) | _(Google Drive 공유 링크)_ |
-| 모델 `models_act_b2_g4/020000` (평가용) | _(Google Drive 공유 링크)_ |
-| 모델 `models_act_b2_g4/010000` (비교용) | _(Google Drive 공유 링크)_ |
+| 데이터셋 `so101_b2_g4.tar.gz` (20 에피소드) | https://drive.google.com/file/d/11GJ-Xb5Ai652BGj8AG3wef27xhxL_bkc/view?usp=sharing |
+| 모델 `models_act_b2_g4/020000` (평가용) | https://drive.google.com/drive/folders/1rcE5bokMqjZs6E_5WTgrYweeQ-6ndpnW?usp=sharing |
+| 모델 `models_act_b2_g4/010000` (비교용) | https://drive.google.com/drive/folders/1AUzSC8SUi19KIXwKHuUfwe1xrVQh9iT6?usp=sharing |
+
 ### 7.8 평가 결과
 _(12/14 평가 후 기입: 시도 10회 성공 수, 실패 유형)_
-
-
+ 
 ## 8. 통합 미션 실행
 _(통합 담당자 작성. Part A 쪽 순서: Isaac Sim (`run_sim.py --extra-usd <SO-101 장면>`) → `ros2 launch duckie_control partA.launch.py` → mission manager. mission manager는 `/mission/arrived` 를 구독한다.)_
 
