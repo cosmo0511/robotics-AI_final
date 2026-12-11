@@ -201,6 +201,35 @@ def build_ros_graphs() -> None:
     simulation_app.update()
 
 
+# ----------------------------------------------------------------------------- 물리 설정 (Isaac Sim 5.1 / 6.x 공통)
+def setup_physics(dt: float, device: str) -> None:
+    """물리 dt 와 장치 설정. 6.x 는 setup_simulation 한 번, 5.1 은 개별 함수로 같은 일을 한다."""
+    if hasattr(SimulationManager, "setup_simulation"):          # Isaac Sim 6.x
+        SimulationManager.setup_simulation(dt=dt, device=device)
+    else:                                                       # Isaac Sim 5.1 (팀 통일 환경)
+        SimulationManager.set_physics_sim_device(device)
+        SimulationManager.set_physics_dt(dt)
+    print(f"[run_sim] 물리 dt = 1/{round(1.0 / dt)} s, 장치 = {device}")
+
+
+# ----------------------------------------------------------------------------- GUI 첫 화면 시점
+VIEW_EYE = (-0.45, -0.75, 0.85)     # 트랙 남서쪽 위 [m]
+VIEW_TARGET = (0.45, 0.40, 0.0)     # 트랙 가운데
+
+
+def frame_viewport() -> None:
+    """GUI 모드에서 트랙 전체가 보이도록 기본 뷰포트 카메라를 옮긴다 (마우스로 자유롭게 바꿔도 됨)."""
+    try:
+        from omni.kit.viewport.utility import get_active_viewport
+        from omni.kit.viewport.utility.camera_state import ViewportCameraState
+
+        cs = ViewportCameraState("/OmniverseKit_Persp", get_active_viewport())
+        cs.set_position_world(Gf.Vec3d(*VIEW_EYE), True)
+        cs.set_target_world(Gf.Vec3d(*VIEW_TARGET), True)
+    except Exception as exc:  # 뷰포트 확장이 없으면 시점만 기본값으로 둔다
+        print(f"[run_sim] 뷰포트 시점 설정 생략: {exc}")
+
+
 # ----------------------------------------------------------------------------- 3인칭 추적 카메라 (증빙용)
 CHASE_CAM = "/World/ChaseCam"
 CHASE_OFFSET = (-0.22, 0.10, 0.16)   # 로봇 기준 (뒤, 왼쪽, 위) [m]
@@ -442,13 +471,15 @@ def main() -> None:
     open_scene()
     place_robot(args.cond)
     set_led("off")
+    if not (args.headless or args.selftest):
+        frame_viewport()
     if not args.selftest:
         build_ros_graphs()
         if args.chase_cam and not args.no_camera:
             build_chase_cam()
             x0, y0, yaw0 = start_pose(args.cond)
             update_chase_cam(x0, y0, yaw0)
-    SimulationManager.setup_simulation(dt=args.dt, device=args.device)
+    setup_physics(args.dt, args.device)
     handles = make_selftest_handles() if args.selftest else None
     ros = None if args.selftest else SimRosNode()
     app_utils.play()
