@@ -1,0 +1,17 @@
+{
+ "zero": {
+  "shoulder_pan": -71.4,
+  "shoulder_lift": -44.9,
+  "elbow_flex": -51.4,
+  "wrist_flex": 88.9,
+  "wrist_roll": 68.1
+ },
+ "sign": {
+  "shoulder_pan": 1,
+  "shoulder_lift": 1,
+  "elbow_flex": 1,
+  "wrist_flex": 1,
+  "wrist_roll": 1,
+  "gripper": 1
+ }
+}
