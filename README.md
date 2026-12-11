@@ -191,7 +191,7 @@ ros2 topic hz /duckie/camera/image_raw                                          
 | 항목 | 값 |
 |---|---|
 | Isaac Sim | 5.1.0 (도커, `hiwonder-rospider/docker/isaaclab` compose의 `base` 서비스) |
-| ROS 2 | 컨테이너 안 Humble. 쓰는 메시지(`sensor_msgs/JointState`, `std_msgs/Empty`, `std_msgs/String`)는 Jazzy와 같음 |
+| ROS 2 | **Jazzy**로 시험함 (2026-12-11, Isaac Sim 내장 Jazzy 라이브러리 + `ros:jazzy` 컨테이너). 개발 초기에는 Humble로도 시험함 |
 | leader arm | LeRobot 0.6.0 (`SO101Leader`, `/dev/ttyACM0`) |
 
 | 파일 | 내용 |
@@ -223,22 +223,22 @@ ros2 topic hz /duckie/camera/image_raw                                          
 
 ### 6.3 실행
 
-```bash
-# T1: Isaac Sim (도커)
+# T1: Isaac Sim (도커, ROS 2 연결을 Jazzy로)
 xhost +local:root
 docker compose -f ~/hiwonder-rospider/docker/isaaclab/docker-compose.yml run --rm \
   -v ~/so101_project:/workspace/so101_project --name b1-isaac base
 source /opt/isaaclab-scripts/isaac-env.sh
 export OMNI_KIT_ALLOW_ROOT=1
+export ROS_DISTRO=jazzy
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+export LD_LIBRARY_PATH=$(find /opt/conda -type d -path "*isaacsim.ros2.bridge/jazzy/lib" | head -1):$LD_LIBRARY_PATH
 isaacsim --allow-root        # File -> Open: /workspace/so101_project/so101_scene.usd, ▶ Play
 
-# T2: ROS 2 쉘 (Isaac conda 환경과 Python 버전이 달라서 --norc 로 들어감)
-docker exec -it b1-isaac bash --norc
-source /opt/ros/humble/setup.bash
-export ROS_DOMAIN_ID=0
-export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-cd /workspace/so101_project
-```
+# T2: ROS 2 Jazzy 컨테이너 (Isaac Sim과 다른 컨테이너라 UDP로만 통신하게 설정)
+docker run -it --rm --network host -e ROS_DOMAIN_ID=0 -e RMW_IMPLEMENTATION=rmw_fastrtps_cpp \
+  -e FASTDDS_BUILTIN_TRANSPORTS=UDPv4 -v ~/so101_project:/ws ros:jazzy bash
+source /opt/ros/jazzy/setup.bash
+cd /ws
 
 R3 경로점 Pick-and-Place:
 
