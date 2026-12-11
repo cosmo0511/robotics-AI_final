@@ -223,6 +223,7 @@ ros2 topic hz /duckie/camera/image_raw                                          
 
 ### 6.3 실행
 
+```bash
 # T1: Isaac Sim (도커, ROS 2 연결을 Jazzy로)
 xhost +local:root
 docker compose -f ~/hiwonder-rospider/docker/isaaclab/docker-compose.yml run --rm \
@@ -239,6 +240,7 @@ docker run -it --rm --network host -e ROS_DOMAIN_ID=0 -e RMW_IMPLEMENTATION=rmw_
   -e FASTDDS_BUILTIN_TRANSPORTS=UDPv4 -v ~/so101_project:/ws ros:jazzy bash
 source /opt/ros/jazzy/setup.bash
 cd /ws
+```
 
 R3 경로점 Pick-and-Place:
 
