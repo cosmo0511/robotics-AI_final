@@ -3,6 +3,7 @@
 Isaac Sim 안에서 직접 만든 Duckiebot이 카메라 영상만으로 검은 라인을 따라가 빨간 정지선에서 도킹하고, SO-101이 큐브를 적재함에 싣는 통합 미션.
 
 저장소: https://github.com/dkred123/duckiebot-so101-logistics  
+팀 저장소: https://github.com/cosmo0511/robotics-AI_final  
 Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_demo_A01.mp4) (34초, 배속 없음). 팀 1분 시연 영상: _(링크 추가 예정)_
 
 > 이 README는 **Part A (Duckiebot)** 부분을 채운 상태다. Part B-1, B-2, 통합 미션 절은 각 담당 팀원이 채운다.
