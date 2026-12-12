@@ -13,10 +13,12 @@ Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_dem
 
 | 항목 | 값 |
 |---|---|
-| OS | Ubuntu 22.04 (ROS 2 Humble) 또는 24.04 (ROS 2 Jazzy) |
-| ROS 2 | Humble (`/opt/ros/humble`) 또는 Jazzy (`/opt/ros/jazzy`). 아래 명령의 `humble` 을 자기 배포판으로 바꿔 쓴다 |
+| 팀 공통 환경 | Ubuntu 24.04, Isaac Sim 5.1.0 (Python 3.11), PyTorch 2.7.0 + CUDA 12.8 (`cu128`), ROS 2 Jazzy |
+| OS | Ubuntu 24.04 LTS |
+| ROS 2 | Jazzy (`/opt/ros/jazzy`) |
 | Isaac Sim | **5.1.0 (팀 공통 환경)**. 설치 위치 예: `~/isaacsim` (아래 `ISAAC_PY=~/isaacsim/python.sh`). 처음 개발은 6.2 에서 했고, 6.x 용 코드 경로도 남겨 둠 |
-| Python | ROS 노드: 시스템 python3 (Humble 3.10 / Jazzy 3.12) / Isaac 스크립트: Isaac `python.sh` (5.1 은 3.11) |
+| Python | ROS 노드: 시스템 python3 (Jazzy 3.12) / Isaac 스크립트: Isaac `python.sh` (5.1 은 3.11) |
+| PyTorch | 2.7.0 + cu128 (Part B-2 ACT 학습용. Part A 는 사용하지 않음) |
 | 개발 PC | RTX 4060 Laptop GPU (Isaac RTX 렌더링·카메라에는 NVIDIA 드라이버가 정상 로딩돼 있어야 함) |
 | 실물 장비 | SO-101 leader (`/dev/ttyACM0`) / follower (`/dev/ttyACM1`), Jetson (LeRobot 0.7.0, Docker), 손목 카메라 1대 (OpenCV index 0, 640×480, 25 fps, 추가 카메라 없음). 학습은 Google Colab T4 GPU |
 
@@ -156,17 +158,17 @@ robotics_final/
 
 ### 4.0 Isaac Sim 5.1 과 ROS 2 (먼저 읽기)
 
-Isaac Sim 5.1 의 Python 은 3.11 이라 시스템 ROS 2 의 rclpy(Humble 3.10, Jazzy 3.12)를 쓸 수 없다. 대신 Isaac Sim 에 들어 있는 ROS 2 라이브러리를 쓴다.
+Isaac Sim 5.1 의 Python 은 3.11 이라 시스템 ROS 2 Jazzy 의 rclpy(Python 3.12)를 쓸 수 없다. 대신 Isaac Sim 에 들어 있는 ROS 2 라이브러리를 쓴다.
 **Isaac Sim 을 실행하는 터미널에서는 `/opt/ros/.../setup.bash` 를 source 하지 말고** 아래 환경변수만 설정한다 (ROS 노드를 실행하는 다른 터미널은 평소처럼 source).
 
 ```bash
 export ISAAC_PY=~/isaacsim/python.sh          # Isaac Sim 5.1 설치 위치에 맞게
-export ROS_DISTRO=humble                      # Jazzy 를 쓰면 jazzy
+export ROS_DISTRO=jazzy
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$(dirname $ISAAC_PY)/exts/isaacsim.ros2.bridge/$ROS_DISTRO/lib
 ```
 
-로그에 `Attempting to load internal rclpy for ROS Distro: humble` → `rclpy loaded` 가 나오면 정상이다. `ROS_DOMAIN_ID` 는 ROS 노드 터미널과 같아야 한다.
+로그에 `Attempting to load internal rclpy for ROS Distro: jazzy` → `rclpy loaded` 가 나오면 정상이다. `ROS_DOMAIN_ID` 는 ROS 노드 터미널과 같아야 한다.
 
 **Docker 로 실행 (Isaac Sim 5.1 을 설치하지 않은 PC)**: `tools/isaac51_docker.sh` 가 `nvcr.io/nvidia/isaac-sim:5.1.0` 컨테이너 안에서 같은 스크립트를 실행한다. 위 환경변수는 스크립트가 설정하므로 `$ISAAC_PY` 자리에 그대로 쓰면 된다.
 
@@ -184,7 +186,7 @@ tools/isaac51_docker.sh isaac/run_sim.py --headless --cond A-01    # 화면 없�
 cd ~/robotics_final
 
 # (1) xacro -> URDF (치수를 바꿨을 때만, ROS 터미널에서)
-source /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash
 cd ros2_ws/src/duckie_description && xacro urdf/duckiebot.urdf.xacro params:=$PWD/config/duckiebot_params.yaml > urdf/duckiebot.urdf && cd -
 
 # (2) URDF -> USD, 장면 생성  (결과: isaac/assets/duckiebot.usda, partA_scene.usda)
@@ -232,12 +234,12 @@ $ISAAC_PY isaac/build_so101_layer.py
 
 ```bash
 cd ~/robotics_final/ros2_ws
-source /opt/ros/humble/setup.bash   # 또는 jazzy
+source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install       # Part A(duckie_*), B-1(so101_control), 통합(mission_control) 패키지가 함께 빌드됨
 source install/setup.bash
 ```
 
-### 5.2 실행 (터미널 3개. T1 은 4.0절 환경변수만, T2·T3 은 `source /opt/ros/humble/setup.bash && source ~/robotics_final/ros2_ws/install/setup.bash`)
+### 5.2 실행 (터미널 3개. T1 은 4.0절 환경변수만, T2·T3 은 `source /opt/ros/jazzy/setup.bash && source ~/robotics_final/ros2_ws/install/setup.bash`)
 
 ```bash
 # T1: Isaac Sim (GUI). --cond 로 출발 조건 선택, --headless 로 화면 없이 실행
@@ -564,7 +566,8 @@ ros2 run duckie_control run_test.sh A-02     # 또는 ros2_ws/src/duckie_control
 판정 기준: 라인 이탈이 없을 것(바퀴축 중심이 라인 중심에서 3.25 cm 이내). 도킹 허용 범위: 진행 방향 ±1.5 cm, 좌우 ±1.5 cm, 방향 ±8° (근거는 `docs/partA_report.md` 3.6절). Ground truth는 이 판정에만 쓴다.
 
 결과 (Isaac Sim 6.2, 2026-12-11, 조건마다 3회): **15/15 성공**, 라인 이탈 0회, 최대 정지 오차 |e_long| 0.20 cm, |e_lat| 0.08 cm, |e_yaw| 0.34°. 자세한 표는 `docs/partA_report.md` 4.1절, 원본은 `docs/evidence/partA_results_isaac_gpu.csv`.
-Isaac Sim 5.1 (Docker, ROS 2 Humble, 2026-12-12) 에서 같은 시험을 다시 해도 **15/15 성공**, 라인 이탈 0회, |e_long| ≤ 0.11 cm, |e_lat| ≤ 0.08 cm, |e_yaw| ≤ 0.33°, 주행 시간 차이 0.1 s 이내 (`docs/evidence/partA_results_isaac51.csv`, 물리 자체 시험 `docs/evidence/selftest_physics_isaac51.json`).
+Isaac Sim 5.1 (Docker, 내장 ROS 2 Humble 브리지, Ubuntu 22.04 호스트, 2026-12-12) 에서 같은 시험을 다시 해도 **15/15 성공**, 라인 이탈 0회, |e_long| ≤ 0.11 cm, |e_lat| ≤ 0.08 cm, |e_yaw| ≤ 0.33°, 주행 시간 차이 0.1 s 이내 (`docs/evidence/partA_results_isaac51.csv`, 물리 자체 시험 `docs/evidence/selftest_physics_isaac51.json`).
+팀 공통 환경(Ubuntu 24.04, ROS 2 Jazzy, Isaac Sim 5.1)에서 다시 잰 결과: _(시험 후 기입)_
 
 5개 조건을 3회씩 한 번에 돌리기 (시뮬레이터와 `partA.launch.py` 가 켜진 상태에서):
 

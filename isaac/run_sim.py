@@ -19,8 +19,8 @@
 
 실행 (Isaac Sim 5.1, 팀 공통 환경. 6.x 용 경로도 유지):
   시스템 ROS 를 source 하지 말고 Isaac 내장 ROS 2 라이브러리를 쓴다 (README 4.0절).
-  export ROS_DISTRO=humble RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/isaacsim/exts/isaacsim.ros2.bridge/humble/lib
+  export ROS_DISTRO=jazzy RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/isaacsim/exts/isaacsim.ros2.bridge/jazzy/lib
   ~/isaacsim/python.sh isaac/run_sim.py --cond A-01
   (Docker:  tools/isaac51_docker.sh isaac/run_sim.py --cond A-01)
   통합 미션: --scene isaac/assets/mission_scene.usda  (SO-101·큐브·SO-101 ROS 그래프 포함, README 8절)

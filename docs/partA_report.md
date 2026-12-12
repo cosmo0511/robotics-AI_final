@@ -2,7 +2,8 @@
 
 > 최종 보고서의 "Part A" 절과 "시험 기록표·강좌 매핑·AI 활용" 절에 넣을 내용.
 > 표시: **[측정]** = 실제로 돌려서 얻은 값, **[설계]** = 정한 값과 계산.
-> Isaac 시험 환경: **Isaac Sim 5.1.0 (팀 공통 환경**, Docker `nvcr.io/nvidia/isaac-sim:5.1.0`, 내장 ROS 2 Humble 브리지), Ubuntu 22.04, ROS 2 Humble (노드), RTX 4070 Laptop GPU (렌더링), CPU PhysX dt 1/240 s, headless 실행.
+> 팀 공통 환경: Ubuntu 24.04, Isaac Sim 5.1.0 (Python 3.11), PyTorch 2.7.0 + cu128, ROS 2 Jazzy. 실행 방법(README)은 이 환경 기준이다.
+> 아래 [측정] 값을 잰 환경: Isaac Sim 5.1.0 (Docker `nvcr.io/nvidia/isaac-sim:5.1.0`, 내장 ROS 2 Humble 브리지), Ubuntu 22.04, ROS 2 Humble (노드), RTX 4070 Laptop GPU (렌더링), CPU PhysX dt 1/240 s, headless 실행.
 > 처음 개발은 Isaac Sim 6.2 / ROS 2 Jazzy 에서 했고, 5.1 로 옮긴 뒤 아래 [측정] 값을 모두 5.1 에서 다시 쟀다. 5.1 과 6.2 의 결과는 표의 유효숫자 범위에서 같았다. 그림과 시연 영상은 6.2 에서 찍은 것이다 (같은 장면·같은 코드).
 > 모든 수치의 출처 파일: `ros2_ws/src/duckie_description/config/duckiebot_params.yaml` (로봇), `ros2_ws/src/duckie_control/config/track.yaml` (트랙), `ros2_ws/src/duckie_control/config/line_follower.yaml` (제어).
 
@@ -306,7 +307,7 @@ Isaac Sim 5.1 에서는 R1 시험(2.6절), 명령 0일 때 정지 유지(15 s �
 ## 8. 참고문헌 (Part A)
 
 [1] NVIDIA, "Isaac Sim 5.1 Documentation." [Online]. Available: https://docs.isaacsim.omniverse.nvidia.com/5.1.0/ (접속일: 2026-12-12)
-[2] Open Robotics, "ROS 2 Documentation: Humble." [Online]. Available: https://docs.ros.org/en/humble/ (접속일: 2026-12-12)
+[2] Open Robotics, "ROS 2 Documentation: Jazzy." [Online]. Available: https://docs.ros.org/en/jazzy/ (접속일: 2026-12-12)
 [3] 한성대학교 로보틱스 & AI, "Week 10–11 Duckiebot 실습 자료 (실습 문서·PPT)," 강의 자료, 2026.
 [4] bgloh, "airobotics_ws," GitHub repository (issacsim/turtlebot_ros2_control.usd). [Online]. Available: https://github.com/bgloh/airobotics_ws (접속일: 2026-12-11)
 [5] OpenCV, "OpenCV Documentation 4.x." [Online]. Available: https://docs.opencv.org/4.x/ (접속일: 2026-12-11)
