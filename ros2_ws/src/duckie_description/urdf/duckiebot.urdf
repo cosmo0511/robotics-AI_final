@@ -75,7 +75,7 @@
       <material name="silver"/>
     </visual>
     <!-- 충돌 형상은 같은 반경의 구(sphere).
-           시험 결과: Isaac Sim 6.2 (PhysX CPU) 에서 UsdGeom.Cylinder 충돌체는 지면과 접촉하지 않아 바퀴가 바닥을
+           시험 결과: Isaac Sim (PhysX CPU) 에서 UsdGeom.Cylinder 충돌체는 지면과 접촉하지 않아 바퀴가 바닥을
            통과했고, 구 충돌체는 접지점(바퀴축 아래 r) 이 같으면서 가장 매끄럽게 굴렀다 (docs/partA_report.md 2.4절). -->
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -113,7 +113,7 @@
       <material name="silver"/>
     </visual>
     <!-- 충돌 형상은 같은 반경의 구(sphere).
-           시험 결과: Isaac Sim 6.2 (PhysX CPU) 에서 UsdGeom.Cylinder 충돌체는 지면과 접촉하지 않아 바퀴가 바닥을
+           시험 결과: Isaac Sim (PhysX CPU) 에서 UsdGeom.Cylinder 충돌체는 지면과 접촉하지 않아 바퀴가 바닥을
            통과했고, 구 충돌체는 접지점(바퀴축 아래 r) 이 같으면서 가장 매끄럽게 굴렀다 (docs/partA_report.md 2.4절). -->
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>

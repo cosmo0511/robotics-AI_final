@@ -16,7 +16,7 @@ Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_dem
 | 팀 공통 환경 | Ubuntu 24.04, Isaac Sim 5.1.0 (Python 3.11), PyTorch 2.7.0 + CUDA 12.8 (`cu128`), ROS 2 Jazzy |
 | OS | Ubuntu 24.04 LTS |
 | ROS 2 | Jazzy (`/opt/ros/jazzy`) |
-| Isaac Sim | **5.1.0 (팀 공통 환경)**. 설치 위치 예: `~/isaacsim` (아래 `ISAAC_PY=~/isaacsim/python.sh`). 처음 개발은 6.2 에서 했고, 6.x 용 코드 경로도 남겨 둠 |
+| Isaac Sim | **5.1.0 (팀 공통 환경)**. 설치 위치 예: `~/isaacsim` (아래 `ISAAC_PY=~/isaacsim/python.sh`) |
 | Python | ROS 노드: 시스템 python3 (Jazzy 3.12) / Isaac 스크립트: Isaac `python.sh` (5.1 은 3.11) |
 | PyTorch | 2.7.0 + cu128 (Part B-2 ACT 학습용. Part A 는 사용하지 않음) |
 | 개발 PC | RTX 4060 Laptop GPU (Isaac RTX 렌더링·카메라에는 NVIDIA 드라이버가 정상 로딩돼 있어야 함) |
@@ -93,7 +93,6 @@ robotics_final/
 ├── README.md
 ├── docs/
 │   ├── partA_report.md              # 보고서 Part A 절 초안 (모델·물리·제어·영상처리·시험 기록)
-│   ├── selftest_physics.json        # Isaac 물리 자체 시험 결과 (run_sim.py --selftest)
 │   ├── offline_sil_traj.png         # 오프라인 SIL 궤적
 │   └── evidence/                    # 증빙: R1 결과(r1_check_*.md), Isaac 시험 CSV, LED·카메라 화면, 시연 영상(isaac_demo_A01.mp4)
 ├── isaac/
@@ -565,8 +564,7 @@ ros2 run duckie_control run_test.sh A-02     # 또는 ros2_ws/src/duckie_control
 
 판정 기준: 라인 이탈이 없을 것(바퀴축 중심이 라인 중심에서 3.25 cm 이내). 도킹 허용 범위: 진행 방향 ±1.5 cm, 좌우 ±1.5 cm, 방향 ±8° (근거는 `docs/partA_report.md` 3.6절). Ground truth는 이 판정에만 쓴다.
 
-결과 (Isaac Sim 6.2, 2026-12-11, 조건마다 3회): **15/15 성공**, 라인 이탈 0회, 최대 정지 오차 |e_long| 0.20 cm, |e_lat| 0.08 cm, |e_yaw| 0.34°. 자세한 표는 `docs/partA_report.md` 4.1절, 원본은 `docs/evidence/partA_results_isaac_gpu.csv`.
-Isaac Sim 5.1 (Docker, 2026-12-12) 에서 같은 시험을 다시 해도 **15/15 성공**, 라인 이탈 0회, |e_long| ≤ 0.11 cm, |e_lat| ≤ 0.08 cm, |e_yaw| ≤ 0.33°, 주행 시간 차이 0.1 s 이내 (`docs/evidence/partA_results_isaac51.csv`, 물리 자체 시험 `docs/evidence/selftest_physics_isaac51.json`).
+결과 (Isaac Sim 5.1, Docker, 2026-12-12, 조건마다 3회): **15/15 성공**, 라인 이탈 0회, 최대 정지 오차 |e_long| 0.11 cm, |e_lat| 0.08 cm, |e_yaw| 0.33°. 자세한 표는 `docs/partA_report.md` 4.1절, 원본은 `docs/evidence/partA_results_isaac51.csv` (물리 자체 시험 `docs/evidence/selftest_physics_isaac51.json`).
 
 5개 조건을 3회씩 한 번에 돌리기 (시뮬레이터와 `partA.launch.py` 가 켜진 상태에서):
 
