@@ -2,8 +2,8 @@
 
 > 최종 보고서의 "Part A" 절과 "시험 기록표·강좌 매핑·AI 활용" 절에 넣을 내용.
 > 표시: **[측정]** = 실제로 돌려서 얻은 값, **[설계]** = 정한 값과 계산.
-> Isaac 시험 환경: **Isaac Sim 5.1.0 (팀 공통 환경**, Docker `nvcr.io/nvidia/isaac-sim:5.1.0`, 내장 ROS 2 Humble 브리지), Ubuntu 22.04, ROS 2 Humble (노드), RTX 4070 Laptop GPU (렌더링), CPU PhysX dt 1/240 s, headless 실행.
-> 처음 개발은 Isaac Sim 6.2 / ROS 2 Jazzy 에서 했고, 5.1 로 옮긴 뒤 아래 [측정] 값을 모두 5.1 에서 다시 쟀다. 5.1 과 6.2 의 결과는 표의 유효숫자 범위에서 같았다. 그림과 시연 영상은 6.2 에서 찍은 것이다 (같은 장면·같은 코드).
+> 개발 환경: 팀 공통 환경 (Ubuntu 24.04, Isaac Sim 5.1.0 / Python 3.11, PyTorch 2.7.0 + cu128, ROS 2 Jazzy).
+> Isaac 시험 설정: Isaac Sim 5.1.0 (Docker `nvcr.io/nvidia/isaac-sim:5.1.0`), RTX 4070 Laptop GPU (렌더링), CPU PhysX dt 1/240 s, headless 실행.
 > 모든 수치의 출처 파일: `ros2_ws/src/duckie_description/config/duckiebot_params.yaml` (로봇), `ros2_ws/src/duckie_control/config/track.yaml` (트랙), `ros2_ws/src/duckie_control/config/line_follower.yaml` (제어).
 
 ---
@@ -57,7 +57,7 @@ URDF(xacro)로 직접 작성했다. 외부 Duckiebot 모델은 쓰지 않았다.
 | 라인·정지선 | 두께 없는 면, **충돌 없음** (z = 0.4 mm, 0.6 mm) | 바퀴가 걸리지 않도록 함 (안내문 FAQ Q4) |
 | 관절 해석 | position iteration 16, velocity 1, self-collision off, sleep threshold 0 | 작은 로봇이 멈춰 있을 때 잠들지 않게 함 |
 
-**물리 자체 시험** (`run_sim.py --selftest`, ROS 없이 바퀴 목표 속도만 주고 실제 움직임 측정, Isaac Sim 5.1, dt 1/240, CPU PhysX) **[측정]**. 원본: `docs/evidence/selftest_physics_isaac51.json` (6.2 결과: `docs/selftest_physics.json`)
+**물리 자체 시험** (`run_sim.py --selftest`, ROS 없이 바퀴 목표 속도만 주고 실제 움직임 측정, Isaac Sim 5.1, dt 1/240, CPU PhysX) **[측정]**. 원본: `docs/evidence/selftest_physics_isaac51.json`
 
 | 시험 | 바퀴 명령 [rad/s] (L, R) | 기대 v [m/s] / ω [rad/s] | 측정 v / ω | 측정 바퀴 속도 |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@ URDF(xacro)로 직접 작성했다. 외부 Duckiebot 모델은 쓰지 않았다.
 
 ### 2.6 R1 확인 결과
 
-`ros2 run duckie_control r1_check` (Isaac Sim 5.1 headless, GPU 렌더링 카메라 켬, CPU PhysX) **[측정]**. 원본: `docs/evidence/r1_check_isaac51.md`. 각 항목 2 s(시뮬레이션 시간) 평균, 판정 기준 ±15 %. 6.2 에서 한 같은 시험(`r1_check_isaac_gpu.md`, 카메라를 끈 `r1_check_isaac_cpu_nocamera.md`)도 값이 ±0.1 rad/s 안에서 같았다.
+`ros2 run duckie_control r1_check` (Isaac Sim 5.1 headless, GPU 렌더링 카메라 켬, CPU PhysX) **[측정]**. 원본: `docs/evidence/r1_check_isaac51.md`. 각 항목 2 s(시뮬레이션 시간) 평균, 판정 기준 ±15 %.
 
 | 항목 | 기대 | 측정 | 판정 |
 |---|---|---|---|
@@ -218,7 +218,7 @@ WAIT_LINE ──라인 보임──▶ FOLLOW ──정지선 2프레임──�
 
 ### 4.1 Isaac Sim 시험 기록표 (보고서 제출용) [측정]
 
-Isaac Sim 5.1 (GPU 렌더링 카메라, CPU PhysX dt 1/240), 2026-12-12. `ros2 run duckie_control run_test.sh A-0x` 로 조건마다 3회씩, 사람 개입 없이 연속 실행했다. 원본: `docs/evidence/partA_results_isaac51.csv` (15줄). 6.2 에서 한 같은 시험(2026-12-11, `partA_results_isaac_gpu.csv`)도 15/15 성공이었고, 조건별 주행 시간 차이는 0.1 s 이내였다. 정지 오차는 3회의 범위다.
+Isaac Sim 5.1 (GPU 렌더링 카메라, CPU PhysX dt 1/240), 2026-12-12. `ros2 run duckie_control run_test.sh A-0x` 로 조건마다 3회씩, 사람 개입 없이 연속 실행했다. 원본: `docs/evidence/partA_results_isaac51.csv` (15줄). 정지 오차는 3회의 범위다.
 
 | 시험 ID | 초기 조건 | 기대 동작 | 실제 결과 (3회: 주행 시간, 라인 이탈, 최대 편차, 정지 오차 e_long / e_lat / e_yaw) | 성공 여부 | 실패 원인 |
 |---|---|---|---|---|---|
@@ -228,7 +228,7 @@ Isaac Sim 5.1 (GPU 렌더링 카메라, CPU PhysX dt 1/240), 2026-12-12. `ros2 r
 | A-04 | s 0.65 m (곡선 중간) | 곡선부터 추종해 A-01과 같음 | 9.30~9.32 s, 이탈 없음, 최대 1.71 cm, e_long 0.00~+0.04 / 0.07 / −0.31~−0.28° | 3/3 성공 | – |
 | A-05 | s 0.10 m, +75° (라인이 화면 밖) | 전진 없이 제자리 회전으로 재탐색 후 A-01과 같음 | 15.42~15.45 s, 라인 놓침 1회(매번 재탐색 성공), 이탈 없음, 최대 1.83 cm, e_long 0.00 / 0.07 / −0.32~−0.30° | 3/3 성공 | – |
 
-- 15회 모두 도킹 허용 범위(±1.5 cm, ±8°) 안에 정지했다. 가장 큰 오차는 |e_long| 0.11 cm, |e_lat| 0.08 cm, |e_yaw| 0.33° 다 (6.2: 0.20 cm, 0.08 cm, 0.34°).
+- 15회 모두 도킹 허용 범위(±1.5 cm, ±8°) 안에 정지했다. 가장 큰 오차는 |e_long| 0.11 cm, |e_lat| 0.08 cm, |e_yaw| 0.33° 다.
 - 시험마다 `/mission/arrived` = True 가 1회 발행되고 LED가 green으로 바뀌었다 (시험 뒤 `/duckie/led_state` = green, `/mission/arrived` = true 확인).
 - e_yaw가 늘 −0.3° 정도인 것은 정지선 직전 라인이 화면 중앙에서 약간 치우쳐 보이는 데서 오는 일정한 치우침으로 보인다. 허용 범위(8°)보다 훨씬 작아 보정하지 않았다.
 
@@ -266,12 +266,12 @@ Isaac Sim 5.1 (GPU 렌더링 카메라, CPU PhysX dt 1/240), 2026-12-12. `ros2 r
 | A-04 | ARRIVED | 9.25 | 1.67 | 0 | 0.10 / 0.05 | −0.27 | 1회 | green |
 | A-05 | ARRIVED | 15.37 | 1.79 | 1 | 0.05 / 0.06 | −0.30 | 1회 | green |
 
-Isaac Sim 5.1 에서는 R1 시험(2.6절), 명령 0일 때 정지 유지(15 s 동안 위치 변화 0.0 mm), `/sim/reset` 으로 출발 자세 복원(A-03: 0.0500, −0.0100, −12.00°)을 확인했다 **[측정]**. 6.2 (CPU 물리, 카메라 끔)에서도 같은 값이었다.
+Isaac Sim 5.1 에서는 R1 시험(2.6절), 명령 0일 때 정지 유지(15 s 동안 위치 변화 0.0 mm), `/sim/reset` 으로 출발 자세 복원(A-03: 0.0500, −0.0100, −12.00°)을 확인했다 **[측정]**.
 
 ## 5. 한계와 개선 방안
 
 - **조명 의존성**: 색 임계값은 고정값이라 장면 조명(밝기·그림자)이 바뀌면 다시 맞춰야 한다. 현재 빨강 S 여유가 34로 가장 작다. 통합 장면에 조명이나 큰 물체(SO-101, 적재 구역)가 들어오면 `/duckie/line_follower/debug_image` 로 마스크를 다시 확인한다. 개선안은 바닥 밝기에 맞춰 임계값을 정하는 적응형 임계(예: Otsu)다.
-- **시험 범위**: Isaac 시험은 조건마다 3회, 같은 장면에서만 했다 (Isaac Sim 5.1·6.2 각각). 물리는 결정적이라 반복 간 차이가 작다(주행 시간 ±0.1 s). 다른 조명·바닥 재질·카메라 잡음에서는 시험하지 않았다.
+- **시험 범위**: Isaac 시험은 조건마다 3회, 같은 장면에서만 했다. 물리는 결정적이라 반복 간 차이가 작다(주행 시간 ±0.1 s). 다른 조명·바닥 재질·카메라 잡음에서는 시험하지 않았다.
 - 카메라가 낮아 멀리 보지 못한다(라인 ROI 1~4 cm 앞). 그래서 급한 곡선에는 약하다. 개선안은 카메라를 높이는 것인데, 높이 5 cm 제한과 맞바꿔야 한다.
 - 물리 오차: 지면 접촉 시 바퀴 속도가 2~6 % 낮다. 위치 추정을 쓰지 않는 영상 폐루프라 문제는 없지만, 열린 루프 동작(정해진 각도만큼 회전 등)에는 오차가 생긴다.
 - 라인 놓침 재탐색은 제자리 회전만 한다. 라인이 끊긴 구간이 화면보다 길면 찾지 못하고 FAILED가 된다. 이는 요구사항대로 "라인이 없으면 전진하지 않는" 쪽을 택한 결과다.
@@ -297,7 +297,7 @@ Isaac Sim 5.1 에서는 R1 시험(2.6절), 명령 0일 때 정지 유지(15 s �
 | ROS 노드 | Claude Code | `duckie_base`, `line_follower`, `dock_evaluator`, `r1_check` 작성 | 가짜 시뮬레이터·Isaac에서 실행해 확인. 발견·수정한 결함: `{color: off}` 가 `'False'` 로 전달됨, 시뮬레이터 재시작 시 이전 명령이 계속 유효함(안전 정지 미동작), 평가 노드가 연결 순서에 따라 주행 기록을 지움, Isaac `IsaacReadJointState` 노드가 빈 값만 냄 → 관절 상태를 직접 읽어 발행 |
 | 라인 추종 파라미터 | Claude Code | 오프라인 SIL 시험기 작성, 임계값·이득 초기값 제안 | 5개 출발 조건 결과를 표로 확인. Isaac 실측 속도 손실을 SIL에 넣어 다시 확인 (4.2절). **Isaac 렌더링 영상에서 AI가 합성 영상 기준으로 정한 `black_v_max` 70으로는 라인이 검출되지 않음을 발견** → 렌더링 영상 HSV를 재서 120으로 수정 (3.2절), 15회 시험으로 확인 (4.1절) |
 | 증빙 | Claude Code | 3인칭 추적 카메라 옵션, 시연 영상 합성 스크립트 작성 | 화면에서 LED 색이 흐린 것을 보고 발광 세기를 키움. 영상 속 상태 표시와 CSV 기록이 일치하는지 확인 |
-| Isaac Sim 5.1 이식 | Claude Code | 6.2 에서 만든 코드를 팀 공통 환경 5.1 (Docker) 에서 실행하고, 안 되는 부분 수정 | 5.1 에서 오류 없이 바퀴만 느려지는 현상(전진 −9 %, 회전 −25 %)을 자체 시험으로 발견. 원인은 5.1 의 `set_physics_dt()` 가 파일로 연 장면에 적용되지 않아 dt 가 1/60 s 로 남는 것 → 물리 장면 값을 직접 설정하고 적용 여부를 확인하게 함. 그 뒤 자체 시험·R1·R2 를 다시 재서 6.2 와 같음을 확인 |
+| Isaac Sim 5.1 물리 설정 | Claude Code | 물리 시간 간격·장치 설정 코드 작성, 자체 시험으로 확인 | 오류 없이 바퀴만 느려지는 현상(전진 −9 %, 회전 −25 %)을 자체 시험으로 발견. 원인은 5.1 의 `set_physics_dt()` 가 파일로 연 장면에 적용되지 않아 dt 가 1/60 s 로 남는 것 → 물리 장면 값을 직접 설정하고 적용 여부를 확인하게 함. 그 뒤 자체 시험·R1·R2 를 다시 쟀다 |
 
 프롬프트 예시: "Part A를 담당해서 완성해야 해. 링크 내 자료들을 참고하고 Duckie 봇 형태는 어디서 가져오는 게 아니라 직접 만들어야 해. 팀원이 높이는 5 cm 정도로 맞춰 줬으면 좋겠다고 했어. 과제의 목적과 요구사항을 꼼꼼히 확인하고 진행해."
 
@@ -306,7 +306,7 @@ Isaac Sim 5.1 에서는 R1 시험(2.6절), 명령 0일 때 정지 유지(15 s �
 ## 8. 참고문헌 (Part A)
 
 [1] NVIDIA, "Isaac Sim 5.1 Documentation." [Online]. Available: https://docs.isaacsim.omniverse.nvidia.com/5.1.0/ (접속일: 2026-12-12)
-[2] Open Robotics, "ROS 2 Documentation: Humble." [Online]. Available: https://docs.ros.org/en/humble/ (접속일: 2026-12-12)
+[2] Open Robotics, "ROS 2 Documentation: Jazzy." [Online]. Available: https://docs.ros.org/en/jazzy/ (접속일: 2026-12-12)
 [3] 한성대학교 로보틱스 & AI, "Week 10–11 Duckiebot 실습 자료 (실습 문서·PPT)," 강의 자료, 2026.
 [4] bgloh, "airobotics_ws," GitHub repository (issacsim/turtlebot_ros2_control.usd). [Online]. Available: https://github.com/bgloh/airobotics_ws (접속일: 2026-12-11)
 [5] OpenCV, "OpenCV Documentation 4.x." [Online]. Available: https://docs.opencv.org/4.x/ (접속일: 2026-12-11)

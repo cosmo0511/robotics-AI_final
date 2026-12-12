@@ -9,13 +9,13 @@
 #     tools/isaac51_docker.sh isaac/build_scene.py
 #
 # 준비: docker 그룹 (아니면 sudo), NVIDIA Container Toolkit, `docker pull nvcr.io/nvidia/isaac-sim:5.1.0`
-# ROS 2: 컨테이너 안 Isaac Sim 내장 ROS 2 라이브러리(ROS_DISTRO, 기본 humble)를 쓴다. 호스트 ROS 설치와 무관.
+# ROS 2: 컨테이너 안 Isaac Sim 내장 ROS 2 라이브러리(ROS_DISTRO, 기본 jazzy = 팀 공통 환경)를 쓴다. 호스트 ROS 설치와 무관.
 #        호스트의 ROS_DOMAIN_ID 를 그대로 넘긴다 (호스트 ros2 명령과 같은 값이어야 통신됨).
 set -e
 IMAGE=${ISAAC_IMAGE:-nvcr.io/nvidia/isaac-sim:5.1.0}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CACHE=${ISAAC_DOCKER_CACHE:-$HOME/docker/isaac-sim-5.1}
-DISTRO=${ISAAC_ROS_DISTRO:-humble}
+DISTRO=${ISAAC_ROS_DISTRO:-jazzy}
 [ $# -ge 1 ] || { sed -n 2,9p "$0"; exit 1; }
 mkdir -p "$CACHE"/{cache,computecache,logs,config,data,pkg,kitdata,kitcache}
 [ -n "$DISPLAY" ] && xhost +local:root > /dev/null 2>&1 || true

@@ -98,7 +98,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--test-id", default="I-01")
     ap.add_argument("--cond", default="A-01")
-    ap.add_argument("--distro", default="Humble")
+    ap.add_argument("--distro", default="Jazzy")
     ap.add_argument("--fps", type=float, default=15.0)
     a = ap.parse_args()
     rclpy.init()
