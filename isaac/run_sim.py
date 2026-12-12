@@ -55,6 +55,8 @@ parser.add_argument("--chase-cam", action="store_true",
                     help="로봇을 뒤쪽 위에서 따라가는 3인칭 카메라 발행 (/sim/chase_cam/image_raw, LED 확인·시연 영상용)")
 parser.add_argument("--max-time", type=float, default=0.0, help="이 시뮬레이션 시간[s] 후 종료 (0 = 무한)")
 args, _ = parser.parse_known_args()
+args.scene = os.path.abspath(args.scene)  # 상대 경로로 열면 Isaac 5.1 이 sublayer 를 isaac/assets/isaac/assets/... 로 잘못 찾음
+args.extra_usd = [os.path.abspath(p) for p in args.extra_usd]
 
 from isaacsim import SimulationApp  # noqa: E402
 
