@@ -65,6 +65,7 @@ class MissionEvaluator(Node):
         self.result = None
         self.reason = ""
         self.samples = []
+        self.pending = []   # /clock 전에 받은 /mission/state (latched) -> 시각이 0 으로 찍히지 않게 미뤄 둔다
         self.create_subscription(String, "/mission/state", self.on_state, LATCHED)
         self.create_subscription(String, "/sim/start_condition", self.on_cond, LATCHED)
         self.create_subscription(PoseStamped, "/sim/cube/pose", self.on_cube, 10)
@@ -86,8 +87,14 @@ class MissionEvaluator(Node):
         self.base = (msg.pose.position.x, msg.pose.position.y, yaw_of(msg.pose.orientation))
 
     def on_state(self, msg: String) -> None:
-        state, _, reason = msg.data.partition(":")
         t = self.now()
+        if t <= 0.0:   # use_sim_time: /clock 이 아직 안 옴 -> 첫 /clock 뒤 tick 에서 처리
+            self.pending.append(msg)
+            return
+        self.handle_state(msg.data, t)
+
+    def handle_state(self, data: str, t: float) -> None:
+        state, _, reason = data.partition(":")
         if state == "DRIVING":
             self.t, self.result, self.reason, self.samples = {"DRIVING": t}, None, "", []
         elif state in ("LOADING", "DONE", "STOP") and "DRIVING" in self.t:
@@ -106,6 +113,10 @@ class MissionEvaluator(Node):
         self.samples.append((self.cube, rx, ry, inside))
 
     def tick(self) -> None:
+        if self.pending and self.now() > 0.0:
+            pending, self.pending = self.pending, []
+            for msg in pending:
+                self.handle_state(msg.data, self.now())
         if self.result != "DONE" or "DONE" not in self.t:
             return
         dt = self.now() - self.t["DONE"]
