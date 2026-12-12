@@ -1,0 +1,5 @@
+test_id,datetime,start_condition,start_note,result,run_time_s,max_cte_cm,off_line,line_lost_events,e_long_cm,e_lat_cm,e_yaw_deg,in_dock_tolerance,note
+A-01#1,2026-12-12T13:01:10,A-01,"라인 시작점, 라인 방향 정렬",ARRIVED,14.9,1.83,False,0,0.39,0.07,-0.33,True,
+A-02#1,2026-12-12T13:02:55,A-02,"왼쪽 1 cm, 왼쪽으로 10도 틀어짐",ARRIVED,14.45,1.83,False,0,0.35,0.07,-0.35,True,
+A-05#1,2026-12-12T13:04:42,A-05,라인이 화면 밖 (라인 놓침 -> 제자리 회전 재탐색),ARRIVED,15.3,1.83,False,1,0.14,0.08,-0.32,True,
+A-04#1,2026-12-12T13:06:18,A-04,곡선 구간 중간에서 출발,ARRIVED,9.25,1.72,False,0,0.2,0.07,-0.33,True,
