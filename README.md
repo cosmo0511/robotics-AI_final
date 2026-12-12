@@ -5,7 +5,7 @@ Isaac Sim 안에서 직접 만든 Duckiebot이 카메라 영상만으로 검은 
 저장소: https://github.com/cosmo0511/robotics-AI_final  
 Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_demo_A01.mp4) (34초, 배속 없음). 팀 1분 시연 영상: _(링크 추가 예정)_
 
-> 이 README는 **Part A (Duckiebot)** 부분을 채운 상태다. Part B-1, B-2, 통합 미션 절은 각 담당 팀원이 채운다.
+> Part A(5절), Part B-1(6절), Part B-2(7절), 통합 미션(8절)을 모두 담았다. 통합 미션은 Part A·B-1 코드를 한 장면·한 launch 로 묶고 mission manager 가 1~5단계를 자동 진행한다.
 
 ---
 
@@ -51,12 +51,20 @@ Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_dem
 
 ### 2.2 미션 신호 표 (통합 미션)
 
-| 신호 | 발행 | 구독 | 의미 |
-|---|---|---|---|
-| `/mission/arrived` | `line_follower` | mission manager | 도킹 정지 완료 |
-| 적재 시작 명령 | mission manager | SO-101 팔 제어 노드 | `/mission/load_start` (std_msgs/Empty) |
-| `/mission/loaded` | SO-101 팔 제어 노드 | mission manager | 적재 완료 |
-| `/duckie_led_control` 호출 | mission manager | `duckie_base` | 도착 → `green`, 적재 완료 → `blue` |
+| 신호 | 종류 / 타입 | 발행 (서버) | 구독 (클라이언트) | 의미 |
+|---|---|---|---|---|
+| `/mission/arrived` | `std_msgs/Bool` (latched) | `line_follower` | `mission_manager` | `True` = 도킹 허용 범위 안에 정지 (미션당 1회) |
+| `/mission/load_start` | `std_msgs/Empty` | `mission_manager` | `so101_waypoint` | 적재 시작 명령 (경로점 Pick-and-Place 실행) |
+| `/mission/loaded` | `std_msgs/Empty` | `so101_waypoint` | `mission_manager` | 경로점 적재 실행이 끝남 (1회). 큐브가 실제로 들어갔는지는 `mission_evaluator` 기록으로 판정 |
+| `/duckie_led_control` | 서비스 `duckie_interfaces/srv/SetLED` | `duckie_base` | `mission_manager` | 출발 `off`, 도착 `green`, 적재 완료 뒤에만 `blue`, 실패 `red` |
+| `/duckie/line_follower/start` · `stop` | 서비스 `std_srvs/Trigger` | `line_follower` | `mission_manager` | 출발 / 실패 시 정지 |
+| `/duckie/line_follower/state` | `std_msgs/String` (latched) | `line_follower` | `mission_manager` | 주행 세부 상태. `FAILED`(라인 재탐색 시간 초과) → 미션 STOP |
+| `/so101/waypoint_state` | `std_msgs/String` (latched) | `so101_waypoint` | `mission_manager` | `IDLE` / `RUNNING` / `DONE`. 적재 시작 확인·중단 감지 |
+| `/so101/mode` | `std_msgs/String` | `mission_manager`, 사용자 | `so101_waypoint`, `so101_teleop` | 미션 시작 시 `waypoint`, 적재 중 실패 시 `hold`(경로점 중단) |
+| `/so101/reset` | `std_msgs/Empty` | `mission_manager`, 사용자 | `so101_waypoint` | 출발 시 SO-101 노드를 IDLE 로 |
+| `/mission/state` | `std_msgs/String` (latched) | `mission_manager` | `mission_evaluator`, 사용자 | `WAIT_READY` `DRIVING` `LOADING` `DONE` `STOP:<원인>` |
+| `/mission/restart` · `/mission/abort` | 서비스 `std_srvs/Trigger` | `mission_manager` | 사용자, 시험 도구 | DONE/STOP 에서 다시 출발 / 즉시 STOP |
+| `/sim/cube/pose` | `geometry_msgs/PoseStamped` | Isaac `duckie_sim_bridge` (30 Hz) | **`mission_evaluator` 만** | 큐브 실제 위치. **평가 전용** (미션 진행에는 안 씀) |
 
 ### 2.3 신호 중복 수신·재실행 방지 (Part A)
 
@@ -65,6 +73,16 @@ Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_dem
 - **상태와 맞지 않는 명령은 무시**: `start` 는 `IDLE`/`ARRIVED`/`FAILED` 에서만 받아들이고, 주행 중 `start` 는 `success=false` 로 거절한다.
 - **LED**: `line_follower` 는 도착 시 `green` 을 1회 요청한다(`led_on_arrival`). `blue` 는 Part A 코드가 절대 요청하지 않고, mission manager가 `/mission/loaded` 를 받은 뒤에만 요청한다. 통합 미션에서 mission manager가 green도 직접 관리하면 `led_on_arrival:=false` 로 끈다. 같은 색을 다시 요청해도 결과가 같아서 무해하다.
 - **명령 출처 중재·안전 정지** (`duckie_base`): 저수준과 고수준 명령 중 가장 최근에 받은 쪽을 쓴다. 0.5 s 동안 새 명령이 없으면 바퀴를 0으로 한다. 시뮬레이터가 다시 시작돼 시뮬레이션 시계가 뒤로 가면, 그 이전 명령은 오래된 것으로 보고 버린다.
+
+### 2.4 신호 중복 수신·재실행 방지 (통합 미션: mission manager · SO-101)
+
+상태 기계 코드: `ros2_ws/src/mission_control/mission_control/mission_core.py` (단위 시험 `test/test_mission_core.py`).
+
+- **`/mission/arrived`**: `DRIVING` 상태이고 `line_follower` 상태가 `ARRIVED` 일 때만 처리한다. 처리하면 바로 `LOADING` 으로 넘어가므로 같은 미션에서 두 번째 `True` 는 무시된다. latched 라 manager 가 켜질 때 받는 이전 미션의 `True` 는 `WAIT_READY` 상태라 무시된다.
+- **`/mission/load_start`**: manager 는 도착 1회당 한 번 보낸다. SO-101 이 2 s 안에 `RUNNING` 이 되지 않을 때만 다시 보낸다(최대 3회, 그래도 안 되면 STOP `arm_no_response`). `so101_waypoint` 는 `IDLE` 이면서 `waypoint` 모드일 때만 받아들이고 `RUNNING`·`DONE` 에서는 무시하므로, 다시 보내도 경로점이 두 번 실행되지 않는다.
+- **`/mission/loaded`**: `LOADING` 상태이고, 이번 미션에서 SO-101 이 `RUNNING` 이었던 것을 본 뒤에만 처리한다 (이전 미션의 늦은 신호·사람이 보낸 신호 무시). `so101_waypoint` 는 `DONE` 으로 바뀔 때 1회만 발행한다.
+- **LED blue**: `/mission/loaded` 를 처리해 `DONE` 으로 바뀔 때만 요청한다. 통합 미션에서는 `line_follower` 의 도착 green 요청을 끄고(`led_on_arrival:=false`) manager 가 green 을 요청한다.
+- **`DONE`·`STOP` 이후**: 모든 미션 신호를 무시한다. 다시 하려면 `/mission/restart` (DONE/STOP 에서만 받아들임)를 호출한다.
 
 ## 3. 디렉터리 구조
 
@@ -81,34 +99,57 @@ robotics_final/
 │   ├── build_scene.py               # 트랙(라인·정지선)·적재 구역·조명 장면 USD 생성
 │   ├── run_sim.py                   # Isaac Sim 실행: ROS 2 bridge 그래프, LED, ground truth, 리셋, 자체 시험
 │   ├── pxr_boot.py                  # Isaac Sim 5.1 에서 pxr import 준비 (urdf_to_usd·build_scene 공용)
+│   ├── build_so101_layer.py         # 통합 장면 생성: B-1 SO-101 장면을 Part A 좌표에 배치 (4.2절)
 │   └── assets/
 │       ├── duckiebot.usda           # Duckiebot 로봇 (생성물)
-│       └── partA_scene.usda         # Part A 장면 (생성물, duckiebot.usda 참조)
+│       ├── partA_scene.usda         # Part A 장면 (생성물, duckiebot.usda 참조)
+│       ├── so101_layer.usda         # SO-101·큐브·SO-101 ROS 그래프 (생성물, partB1/so101_scene.usd 에서 복사)
+│       └── mission_scene.usda       # 통합 미션 장면 = partA_scene + so101_layer (생성물)
 ├── ros2_ws/src/
 │   ├── duckie_description/          # URDF/xacro, 단일 파라미터 파일, RViz 확인 launch
 │   │   ├── config/duckiebot_params.yaml   # 치수·질량·바퀴·카메라 값의 유일한 출처
 │   │   └── urdf/duckiebot.urdf.xacro
 │   ├── duckie_interfaces/           # srv/SetLED.srv
-│   └── duckie_control/
-│       ├── duckie_control/
-│       │   ├── base_node.py         # duckie_base: LED 서비스 + 저수준/고수준 모터 제어
-│       │   ├── line_detector.py     # HSV 이진화 + 연결요소 (검은 라인, 빨간 정지선)
-│       │   ├── follower_core.py     # 조향 PD + 상태 기계 (ROS 비의존, 오프라인 시험과 공유)
-│       │   ├── line_follower_node.py
-│       │   ├── dock_evaluator_node.py   # 평가 전용: 정지 오차·라인 이탈 CSV 기록
-│       │   ├── r1_check.py          # R1 자동 확인 시험
-│       │   ├── params.py            # 카메라 투영 모델, 차동구동 변환
-│       │   └── track.py             # 트랙 형상 (장면 생성·평가용)
-│       ├── config/line_follower.yaml, track.yaml
-│       ├── launch/partA.launch.py
-│       └── scripts/run_test.sh      # 시험 1회 실행 (출발 조건 리셋 + 출발)
+│   ├── duckie_control/
+│   │   ├── duckie_control/
+│   │   │   ├── base_node.py         # duckie_base: LED 서비스 + 저수준/고수준 모터 제어
+│   │   │   ├── line_detector.py     # HSV 이진화 + 연결요소 (검은 라인, 빨간 정지선)
+│   │   │   ├── follower_core.py     # 조향 PD + 상태 기계 (ROS 비의존, 오프라인 시험과 공유)
+│   │   │   ├── line_follower_node.py
+│   │   │   ├── dock_evaluator_node.py   # 평가 전용: 정지 오차·라인 이탈 CSV 기록
+│   │   │   ├── r1_check.py          # R1 자동 확인 시험
+│   │   │   ├── params.py            # 카메라 투영 모델, 차동구동 변환
+│   │   │   └── track.py             # 트랙 형상 (장면 생성·평가용)
+│   │   ├── config/line_follower.yaml, track.yaml
+│   │   ├── launch/partA.launch.py
+│   │   └── scripts/run_test.sh      # 시험 1회 실행 (출발 조건 리셋 + 출발)
+│   ├── so101_control/               # Part B-1 SO-101 노드 (ROS 2 패키지)
+│   │   └── so101_control/
+│   │       ├── waypoint_node.py     # R3 경로점 Pick-and-Place (/mission/load_start -> /mission/loaded)
+│   │       └── teleop_node.py       # R4 leader arm 원격조작
+│   └── mission_control/             # 통합 미션 (R6)
+│       ├── mission_control/
+│       │   ├── mission_core.py      # 상태 기계 (ROS 비의존, 단위 시험과 공유)
+│       │   ├── mission_manager_node.py   # 1~5단계 자동 진행, LED, 실패·재시작 처리, 실행 로그
+│       │   └── mission_evaluator_node.py # 평가 전용: 단계별 시간, 큐브가 적재함 안인지 (ground truth)
+│       ├── config/mission.yaml
+│       ├── launch/mission.launch.py # Part A + SO-101 + manager + evaluator
+│       ├── scripts/mission_test.sh  # 통합 시험 1회 (9.4절)
+│       └── test/test_mission_core.py
+├── partB1/                          # Part B-1 SO-101 장면·자료
+│   ├── so101_scene.usd              # B-1 단독 장면 (R3·R4 시험용)
+│   ├── SO-ARM100/Simulation/SO101/  # SO-101 URDF·USD (TheRobotStudio). base USD 는 zip (4.2절)
+│   ├── leader_udp_sender.py         # 실물 leader arm 읽기 (호스트, LeRobot)
+│   ├── teleop_calib.json            # R4 보정값
+│   └── joint_log_*.csv              # R3 시험 관절 명령 로그
 ├── partB2/                          # Part B-2 실물 SO-101 ACT
 │   └── B2_ACT_학습_Colab.ipynb      # Colab ACT 학습 노트북
 └── tools/
     ├── isaac51_docker.sh            # Isaac Sim 5.1 Docker 로 isaac/*.py 실행 (4.0절)
     ├── fastdds_udp_only.xml         # 컨테이너↔호스트 ROS 2 통신용 FastDDS 설정 (UDP 만)
     ├── offline_sim.py               # GPU 없이 하는 SIL 시험 (합성 카메라 + 차동구동)
-    └── fake_sim_node.py             # Isaac 대용 ROS 노드 (토픽 연결 시험용)
+    ├── fake_sim_node.py             # Isaac 대용 ROS 노드 (토픽 연결 시험용)
+    └── fake_so101_node.py           # Isaac SO-101·큐브 대용 ROS 노드 (통합 미션 신호 흐름 시험용, 물리 아님)
 ```
 
 ## 4. Isaac Sim 장면 준비
@@ -153,8 +194,37 @@ $ISAAC_PY isaac/build_scene.py
 
 - Duckiebot 모델: `ros2_ws/src/duckie_description/urdf/duckiebot.urdf.xacro` → `isaac/assets/duckiebot.usda`
 - 장면: `isaac/assets/partA_scene.usda`. GUI에서 열어 볼 수 있다(File → Open). 물리·ROS 연결은 `run_sim.py` 가 만든다.
-- SO-101, 큐브 등 다른 팀원의 장면 요소는 별도 USD로 만들어 `--extra-usd` 로 덧붙인다(sublayer). Part A 파일은 수정하지 않는다.
-- 통합 시 참고 좌표 (world, m): 도킹 목표(바퀴축 중심) (0.850, 0.696), 방향 +90°. 적재함 중심 (0.850, 0.711), 적재함 바닥 윗면 높이 z = 0.032, 테두리 z = 0.050. 적재 구역 중심 (1.06, 0.93). SO-101 베이스 제안 위치 (1.10, 0.70), 방향 180°.
+- SO-101, 큐브 등 다른 팀원의 장면 요소는 별도 USD 레이어로 만들어 덧붙인다(sublayer, 4.2절). Part A 파일은 수정하지 않는다.
+- 통합 시 참고 좌표 (world, m): 도킹 목표(바퀴축 중심) (0.850, 0.696), 방향 +90°. 적재함 중심 (0.850, 0.711), 적재함 바닥 윗면 높이 z = 0.032, 테두리 z = 0.050. 적재 구역 중심 (1.06, 0.93).
+
+### 4.2 통합 미션 장면 (Duckiebot + SO-101)
+
+| 파일 | 내용 |
+|---|---|
+| `partB1/SO-ARM100/Simulation/SO101/so101_new_calib/so101_new_calib.usd` | SO-101 모델 (URDF `so101_new_calib.urdf` 임포트 결과) |
+| `partB1/so101_scene.usd` | Part B-1 단독 장면 (R3·R4). 통합 장면은 여기서 SO-101·재질·큐브·ROS 그래프만 가져온다 |
+| `isaac/assets/so101_layer.usda` | 위 요소를 월드 좌표로 옮긴 레이어 (생성물) |
+| `isaac/assets/mission_scene.usda` | **통합 미션 장면** = `partA_scene.usda` + `so101_layer.usda` (생성물) |
+
+```bash
+# (1) SO-101 base USD 압축 풀기 (처음 한 번. GitHub 용량 제한 때문에 zip 으로 둠, 풀린 파일은 .gitignore)
+cd partB1/SO-ARM100/Simulation/SO101/so101_new_calib/configuration && unzip -o so101_new_calib_base.usd.zip && cd -
+
+# (2) 통합 장면 생성 (B-1 장면이나 track.yaml 의 so101_base 를 바꿨을 때만. 생성물은 저장소에 있음)
+$ISAAC_PY isaac/build_so101_layer.py
+```
+
+배치 (`track.yaml` `so101_base`, Part B-1 6.5절 확정값):
+
+| 요소 | SO-101 기준 (m) | 월드 (m) | 비고 |
+|---|---|---|---|
+| SO-101 베이스 | (0, 0, 0), 0° | (1.050, 0.711, 0), +90° | 고정 베이스 (`root_joint`) |
+| 큐브 (2.5 cm, 20 g, 고마찰) | (0.20, 0, 0.0125) | (1.050, 0.911, 0.0125) | 적재 구역 판 (1.06, 0.93) 안 |
+| 놓기 목표 (경로점 `place`) | (0, 0.20) | (0.850, 0.711) | 도킹 시 적재함 중심 |
+
+- B-1 장면의 관절 damping·그리퍼 고마찰 재질·OmniGraph(`/so101/joint_states`, `/so101/joint_command`)는 바꾸지 않고 그대로 복사한다. B-1 의 바닥·테스트 상자(`FakeCargo`)·조명·physicsScene 은 가져오지 않는다 (Part A 장면 것을 씀).
+- 경로점 정기구학 확인 (URDF, 월드 좌표): `place` 에서 gripper_frame (0.864, 0.711, 0.075). B-1 시험(B-04)에서 큐브는 이 자세에서 SO-101 기준 (−0.001, 0.207) 에 놓였다 → 월드 (0.843, 0.710), 적재함 중심에서 0.7 cm. 적재함 안쪽 여유는 ±2.45 cm (안쪽 7.4 cm − 큐브 2.5 cm). `lift`→`over_place` 이동 중 그리퍼는 z ≥ 0.10 m 로 Duckiebot(최고 0.05 m) 위를 지난다.
+- 큐브·SO-101 이 Duckiebot 카메라 관심 영역(라인: 아래 45 %, 정지선: 아래 70 %)에 들어오지 않음을 카메라 투영식으로 확인했다 (큐브는 접근 중 영상 위쪽 22~34 행 → 정지선 관심 영역 시작 72 행보다 위, 이후 화면 오른쪽 밖).
 
 ## 5. Part A: Duckiebot 실행
 
@@ -163,7 +233,7 @@ $ISAAC_PY isaac/build_scene.py
 ```bash
 cd ~/robotics_final/ros2_ws
 source /opt/ros/humble/setup.bash   # 또는 jazzy
-colcon build --symlink-install
+colcon build --symlink-install       # Part A(duckie_*), B-1(so101_control), 통합(mission_control) 패키지가 함께 빌드됨
 source install/setup.bash
 ```
 
@@ -229,8 +299,8 @@ ros2 topic hz /duckie/camera/image_raw                                          
 |---|---|
 | `partB1/so101_scene.usd` | SO-101, 바닥, 빨간 큐브, ROS 2 관절 그래프 (테스트용 파란 상자 `FakeCargo` 포함) |
 | `partB1/SO-ARM100/Simulation/SO101/` | 임포트한 URDF와 변환 USD (TheRobotStudio/SO-ARM100) |
-| `partB1/waypoint_node.py` | R3 경로점 Pick-and-Place |
-| `partB1/teleop_node.py` | R4 원격조작 (leader 값 → `/so101/joint_command`) |
+| `ros2_ws/src/so101_control/so101_control/waypoint_node.py` | R3 경로점 Pick-and-Place (통합 때 `partB1/` 에서 ROS 2 패키지로 옮김, 경로점·보간은 그대로) |
+| `ros2_ws/src/so101_control/so101_control/teleop_node.py` | R4 원격조작 (leader 값 → `/so101/joint_command`) |
 | `partB1/leader_udp_sender.py` | 실물 leader arm 읽기 (호스트, LeRobot) |
 | `partB1/teleop_calib.json` | R4 보정값 (관절별 0점, 방향) |
 | `partB1/joint_log_*.csv` | R3 시험 관절 명령 로그 |
@@ -244,13 +314,16 @@ ros2 topic hz /duckie/camera/image_raw                                          
 | `/mission/load_start` | `std_msgs/Empty` | mission manager | `waypoint_node` | 적재 시작 |
 | `/mission/loaded` | `std_msgs/Empty` | `waypoint_node` | mission manager | 경로점 실행 완료 (1회) |
 | `/so101/mode` | `std_msgs/String` | 사용자, mission manager | 두 노드 | `waypoint`(기본) 또는 `teleop` |
-| `/so101/reset` | `std_msgs/Empty` | 사용자 | `waypoint_node` | 다음 적재를 위해 IDLE로 |
+| `/so101/reset` | `std_msgs/Empty` | 사용자, mission manager | `waypoint_node` | 다음 적재를 위해 IDLE로 |
+| `/so101/waypoint_state` | `std_msgs/String` (latched) | `waypoint_node` | mission manager | `IDLE` / `RUNNING` / `DONE` (통합 때 추가) |
 | `/so101/teleop_zero` | `std_msgs/Empty` | 사용자 | `teleop_node` | leader를 L자로 잡고 0점 저장 |
 | `/so101/teleop_flip` | `std_msgs/String` | 사용자 | `teleop_node` | 지정 관절 방향 반전 |
 
 관절 순서: `shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper` (그리퍼 1.2 rad = 열림, 0.0 = 닫힘).
 
 중복 신호 처리: `waypoint_node`는 IDLE → RUNNING → DONE 상태를 가진다. `/mission/load_start`는 IDLE이면서 `waypoint` 모드일 때만 받고, 그 밖에는 무시한다. `/mission/loaded`는 DONE으로 바뀔 때 1회만 발행한다. 실행 중 모드가 바뀌면 즉시 멈춘다.
+
+통합 때 바꾼 점 (경로점 값·보간식·상태 규칙은 그대로): ① 시간을 노드 시계로 잰다. 기본은 벽시계라 단독 실행은 전과 같고, 통합 미션은 `use_sim_time:=true` 로 실행해 Isaac 이 실시간보다 느려도 경로점 이동 시간이 시뮬레이션 시간 기준으로 같다. ② 상태를 `/so101/waypoint_state` 로 발행한다. ③ 관절 명령 로그 위치 파라미터 `log_dir` (기본: 현재 폴더). `teleop_node` 는 보정 파일 경로를 파라미터 `calib_file` 로 바꿀 수 있게만 했다.
 
 ### 6.3 실행
 
@@ -276,8 +349,9 @@ cd /ws
 R3 경로점 Pick-and-Place:
 
 ```bash
-python3 waypoint_node.py           # /mission/load_start 대기
-python3 waypoint_node.py --now     # 단독 시험: 바로 1회 실행
+# 저장소의 ros2_ws 를 빌드했으면 (5.1절) ros2 run, 아니면 파일을 직접 실행해도 된다 (rclpy 만 사용)
+ros2 run so101_control waypoint_node          # /mission/load_start 대기  (= python3 ros2_ws/src/so101_control/so101_control/waypoint_node.py)
+ros2 run so101_control waypoint_node --now    # 단독 시험: 바로 1회 실행
 ros2 topic pub -t 1 /mission/load_start std_msgs/msg/Empty "{}"
 ros2 topic echo /mission/loaded
 ros2 topic pub -t 1 /so101/reset std_msgs/msg/Empty "{}"
@@ -290,7 +364,7 @@ R4 원격조작 (leader arm USB를 노트북에 연결):
 sudo chmod 666 /dev/ttyACM0
 ~/miniforge3/envs/lerobot_0.6/bin/python leader_udp_sender.py /dev/ttyACM0
 # ROS 2 쉘
-python3 teleop_node.py
+ros2 run so101_control teleop_node --ros-args -p calib_file:=$PWD/partB1/teleop_calib.json
 ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: teleop}"     # 원격조작
 ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: waypoint}"   # 경로점
 ```
@@ -306,6 +380,7 @@ ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: waypoint}"   # 경�
 
 - SO-101 기준 좌표: 큐브 (0.20, 0, 0.0125), 적재함 중심 목표 (0, 0.20)
 - Part A 적재함 중심 (0.850, 0.711)에 맞추려면 SO-101 베이스를 월드 (1.05, 0.711), 방향 +90°에 둔다. 이때 큐브는 월드 (1.05, 0.911)로, 적재 구역 판(중심 (1.06, 0.93)) 안에 놓인다.
+- 이 배치로 만든 통합 장면과 실행 방법은 4.2절·8절.
 
 
 ## 7. Part B-2: 실물 SO-101 ACT
@@ -385,7 +460,86 @@ lerobot-rollout \
 _(12/14 평가 후 기입: 시도 10회 성공 수, 실패 유형)_
  
 ## 8. 통합 미션 실행
-_(통합 담당자 작성. Part A 쪽 순서: Isaac Sim (`run_sim.py --extra-usd <SO-101 장면>`) → `ros2 launch duckie_control partA.launch.py` → mission manager. mission manager는 `/mission/arrived` 를 구독한다.)_
+
+Isaac Sim 한 장면(`isaac/assets/mission_scene.usda`)에서 Duckiebot 주행(Part A)과 SO-101 경로점 적재(Part B-1)를 `mission_manager` 가 이어 붙인다. 처음 실행한 뒤에는 사람 명령 없이 1~5단계가 진행된다.
+
+### 8.1 실행 순서 (터미널 2개)
+
+준비: 4.2절 (1) SO-101 base USD 압축 풀기, 5.1절 빌드 (`so101_control`, `mission_control` 패키지 포함).
+
+```bash
+# T1: Isaac Sim 통합 장면 (4.0절 환경변수만 설정, 시스템 ROS 는 source 하지 않음). ▶ 는 스크립트가 누른다
+$ISAAC_PY isaac/run_sim.py --scene isaac/assets/mission_scene.usda --cond A-01
+#   Docker: tools/isaac51_docker.sh isaac/run_sim.py --scene isaac/assets/mission_scene.usda --cond A-01
+#   LED 를 잘 보려면 --chase-cam 추가 (/sim/chase_cam/image_raw)
+
+# T2: ROS 노드 전부 (source /opt/ros/<distro>/setup.bash && source ros2_ws/install/setup.bash)
+ros2 launch mission_control mission.launch.py test_id:=I-01
+#   = Part A(duckie_base, line_follower[auto_start=false, led_on_arrival=false], dock_evaluator, robot_state_publisher)
+#     + so101_waypoint(use_sim_time) + mission_manager + mission_evaluator
+#   시험 기록까지 한 번에: ros2 run mission_control mission_test.sh I-01   (9.4절)
+
+# (선택) 상태 보기
+ros2 topic echo /mission/state
+ros2 run rqt_image_view rqt_image_view /duckie/line_follower/debug_image
+```
+
+mission manager 는 line_follower 서비스·LED 서비스·`/so101/joint_states`·SO-101 노드가 모두 보이면 1 s 뒤 스스로 출발한다 (`WAIT_READY` → `DRIVING`). 다시 하려면 Isaac 을 다시 실행해 큐브를 처음 자리에 두고 T2 를 다시 실행한다 (큐브는 순간이동으로 되돌리지 않음). 큐브가 제자리에 있는 실패(주행 중 STOP 등) 뒤에는 Duckiebot 만 출발 자세로 돌리고 다시 출발할 수 있다:
+`ros2 topic pub --once /sim/reset std_msgs/msg/String "{data: A-01}"` → `ros2 service call /mission/restart std_srvs/srv/Trigger`.
+
+### 8.2 단계와 신호
+
+| 단계 | 상태 (`/mission/state`) | 하는 일 | 다음 단계로 가는 조건 |
+|---|---|---|---|
+| 0 준비 | `WAIT_READY` | 구성 요소 확인 | 모두 준비 + 1 s |
+| 1 출발 | `DRIVING` (`WAIT_LINE`) | LED off, `/so101/mode`=waypoint, `/so101/reset`, `line_follower/start` | 라인 검출 |
+| 2 라인 추종·정지 | `DRIVING` (`FOLLOW`/`SEARCH`/`APPROACH`/`ARRIVED`) | 영상처리 주행. 라인을 놓치면 line_follower 가 제자리 회전으로 다시 찾음 | `/mission/arrived` True (도킹 허용 범위 정지 0.5 s 유지) |
+| 3 도착 알림 | `LOADING` 진입 | LED **green**, `/mission/load_start` 발행 | SO-101 `RUNNING` |
+| 4 적재 | `LOADING` | SO-101 경로점 9개 (19.5 s, 시뮬레이션 시간) | `/mission/loaded` |
+| 5 완료 | `DONE` | LED **blue** (`/mission/loaded` 뒤에만) | — |
+
+### 8.3 상태 전이 다이어그램 (실패 처리: **정지 후 재시작 대기**, 라인 놓침만 자동 재탐색)
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAIT_READY
+    WAIT_READY --> DRIVING: 구성 요소 준비 + 1 s<br/>LED off, line_follower/start
+    state DRIVING {
+        [*] --> WAIT_LINE
+        WAIT_LINE --> FOLLOW: 라인 검출
+        FOLLOW --> SEARCH: 라인 놓침 (3 프레임)
+        SEARCH --> FOLLOW: 라인 다시 찾음 (제자리 회전)
+        FOLLOW --> APPROACH: 정지선 검출
+        APPROACH --> ARRIVED: 정지선이 기준 행 도달 → 정지
+    }
+    DRIVING --> LOADING: /mission/arrived True<br/>LED green, /mission/load_start
+    LOADING --> DONE: /mission/loaded<br/>LED blue
+    DRIVING --> STOP: 라인 재탐색 10 s 초과 (FAILED)<br/>주행 120 s 초과
+    LOADING --> STOP: SO-101 무응답 (load_start 3회)<br/>경로점 중단 · 적재 60 s 초과<br/>loaded 신호 없음
+    STOP --> DRIVING: /mission/restart
+    DONE --> DRIVING: /mission/restart
+    note right of STOP: LED red, 원인 기록<br/>(mission_log.csv, /mission/state STOP:원인)
+```
+
+| STOP 원인 (`/mission/state` = `STOP:<원인>`) | 조건 | 처리 |
+|---|---|---|
+| `line_search_timeout` | line_follower `FAILED` (라인 재탐색 10 s 초과) | Duckiebot 정지, LED red |
+| `drive_timeout` | 출발 후 120 s 안에 도착 못 함 | line_follower stop, LED red |
+| `arm_no_response` | `load_start` 를 3번(2 s 간격) 보내도 SO-101 이 `RUNNING` 이 안 됨 | LED red |
+| `arm_aborted` | 경로점 실행 중 SO-101 이 `IDLE` 로 바뀜 (모드 전환 등) | LED red |
+| `load_timeout` | 적재 시작 후 60 s 안에 `/mission/loaded` 없음 | `/so101/mode`=hold (경로점 중단), LED red |
+| `loaded_signal_missing` | SO-101 `DONE` 인데 3 s 안에 `/mission/loaded` 없음 | LED red |
+| `aborted_by_user` | `/mission/abort` 호출 | 진행 중 단계 중단, LED red |
+
+### 8.4 기록 (보고서 "전체 실행 로그")
+
+| 파일 | 내용 |
+|---|---|
+| `~/duckie_tests/mission_log.csv` | mission manager: 상태 전이·신호 수신·LED 결과마다 한 줄 (벽시계, 시뮬레이션 시간, 시험 ID, 상태, 내용) |
+| `~/duckie_tests/mission_results.csv` | mission evaluator: 시험마다 한 줄 (결과, 원인, 주행·적재·전체 시간, 큐브 위치, 적재함 안 여부, 놓은 뒤 이동량, 성공) |
+| `~/duckie_tests/mission_dock.csv` | dock_evaluator: 도킹 정지 오차 (Part A 와 같은 형식) |
+| `~/duckie_tests/so101_joint_logs/joint_log_*.csv` | SO-101 관절 명령 로그 (B-1 과 같은 형식) |
+| `~/duckie_tests/logs/<ID>_<시각>.log` | `mission_test.sh` 로 실행할 때 launch 전체 출력 |
 
 ## 9. 시험 방법
 
@@ -432,7 +586,14 @@ python3 tools/offline_sim.py --slip 0.98 --rot-slip 0.96 --plot docs/offline_sil
 python3 tools/fake_sim_node.py --cond A-01      # Isaac 대신 같은 토픽을 내는 노드 (ROS 연결 시험)
 $ISAAC_PY isaac/run_sim.py --selftest           # Isaac 물리 자체 시험 (바퀴 명령 -> 실제 움직임)
 $ISAAC_PY isaac/run_sim.py --headless --no-camera   # 렌더링 없이 ROS·물리 연결만 시험
+
+# 통합 미션 신호 흐름 (Isaac 없이): Duckiebot 대용 + SO-101·큐브 대용(물리 아님, 큐브는 정기구학으로 그리퍼를 따라감)
+python3 tools/fake_sim_node.py --cond A-01 &  python3 tools/fake_so101_node.py &
+ros2 launch mission_control mission.launch.py test_id:=SIL-01
+python3 -m pytest ros2_ws/src/mission_control/test   # mission manager 상태 기계 단위 시험 (ROS 불필요)
 ```
+
+가짜 노드 시험(ROS 2 Jazzy, 2026-12-12)으로 확인한 것: 출발 → 주행 → `/mission/arrived` → LED green·`load_start` → 경로점 9개 → `/mission/loaded` → LED blue 순서 (A-01, A-05), 주행 중 `/mission/loaded`·적재 중 `load_start` 중복·완료 뒤 `/mission/arrived` 무시, 적재 중 `/mission/restart` 거절, 완료 뒤 restart, abort → STOP·LED red, 결과 CSV 기록. **파지·적재 성공 여부는 Isaac 통합 장면에서만 판정한다 (9.4절).**
 
 ### 9.3 ACT 평가 절차
 
@@ -444,6 +605,28 @@ $ISAAC_PY isaac/run_sim.py --headless --no-camera   # 렌더링 없이 ROS·물�
 - 성공: 제한 시간 안에 큐브가 상자 안에 놓이고 그리퍼가 큐브에서 떨어진 상태
 - 실패 유형: 접근 실패, 파지 실패, 낙하, 시간 초과, 안전 정지. 실행 중 사람이 개입한 시도는 실패
 - 기록: 성공률을 학습 위치 / 새 위치 / 전체로 나눠 "성공/시도"로 적음 (결과는 7.8절)
+
+### 9.4 통합 미션 시험 (R6), 보고서 시험 기록표와 같은 ID
+
+시험마다 Isaac Sim 을 해당 출발 조건으로 새로 실행(큐브를 처음 자리에)한 뒤 T2 에서 `mission_test.sh` 를 실행한다.
+
+```bash
+# T1
+$ISAAC_PY isaac/run_sim.py --scene isaac/assets/mission_scene.usda --cond A-02
+# T2: 결과 한 줄이 기록되면 스스로 끝남. 전체 로그 ~/duckie_tests/logs/I-02_<시각>.log
+ros2 run mission_control mission_test.sh I-02
+```
+
+| ID | Isaac 출발 조건 | 초기 조건 | 기대 동작 |
+|---|---|---|---|
+| I-01 | A-01 | 라인 시작점, 방향 정렬. 큐브 (1.050, 0.911), SO-101 (1.050, 0.711, +90°) 고정 | 사람 개입 없이 주행 → 정지선 도킹 → LED green → SO-101 적재 → LED blue. 큐브가 적재함 안에 있고 놓은 뒤 그대로 |
+| I-02 | A-02 | 왼쪽 1 cm, +10° | 오차를 바로잡은 뒤 I-01 과 같음 |
+| I-03 | A-05 | +75° (라인이 화면 밖) | 전진하지 않고 제자리 회전으로 라인을 찾은 뒤 I-01 과 같음 |
+| I-04 (추가) | A-04 | 곡선 중간 | I-01 과 같음 |
+
+성공 판정 (`mission_results.csv` `success`): mission manager 가 `DONE`(LED blue)이고, `DONE` 2 s·5 s 뒤 두 번 모두 큐브 중심이 적재함 안쪽(벽 두께·큐브 크기 반영, ±2.45 cm)이며 벽 윗면(z 0.05 m)보다 낮고, 두 시점 사이 이동이 5 mm 이하. 큐브 위치는 Isaac `/sim/cube/pose`(평가 전용)로 잰다. 보고서 기록표에는 결과, 단계별 시간(`t_drive_s`, `t_load_s`, `t_total_s`), 큐브 최종 위치, 도킹 오차(`mission_dock.csv`), 실패 원인을 옮긴다.
+
+결과: _(Isaac Sim 5.1 에서 시험 후 기입)_
 
 ## 10. 팀원 및 역할
 

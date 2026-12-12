@@ -1,0 +1,26 @@
+# 통합 미션 파라미터 (시간은 모두 시뮬레이션 시간 [s])
+mission_manager:
+  ros__parameters:
+    use_sim_time: true
+    auto_start: true          # 구성 요소가 모두 준비되면 start_delay 뒤 자동 출발 (사람 명령 없음)
+    start_delay: 1.0
+    drive_timeout: 120.0      # 출발 -> /mission/arrived. Part A 시험 주행 시간 최대 약 35 s
+    load_timeout: 60.0        # /mission/load_start -> /mission/loaded. 경로점 합계 19.5 s
+    load_retry_period: 2.0    # SO-101 이 RUNNING 이 안 되면 load_start 재전송 간격
+    load_max_tries: 3
+    loaded_grace: 3.0         # SO-101 DONE 인데 /mission/loaded 가 안 오면 STOP
+    log_csv: ~/duckie_tests/mission_log.csv
+
+mission_evaluator:
+  ros__parameters:
+    use_sim_time: true
+    csv_path: ~/duckie_tests/mission_results.csv
+    check_delay_1: 2.0        # DONE 뒤 큐브 위치 확인 시점 1, 2 [s]
+    check_delay_2: 5.0
+    stable_mm: 5.0            # 두 시점 사이 큐브 이동 허용 [mm]
+    cube_size: 0.025
+
+so101_waypoint:
+  ros__parameters:
+    use_sim_time: true        # 경로점 이동 시간을 시뮬레이션 시간으로 (Isaac 이 실시간보다 느려도 같은 동작)
+    log_dir: ~/duckie_tests/so101_joint_logs

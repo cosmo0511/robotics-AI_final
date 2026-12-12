@@ -7,3 +7,5 @@ __pycache__/
 *.pyc
 # 시험 출력 (보고서에 옮길 값은 docs/ 로 복사)
 duckie_tests/
+# SO-101 base USD (23 MB): 저장소에는 zip 만 둔다. 압축을 풀어 쓰고 커밋하지 않음 (README 4.2절)
+partB1/SO-ARM100/Simulation/SO101/so101_new_calib/configuration/so101_new_calib_base.usd

@@ -1,4 +1,5 @@
 # [ROS 2 shell] leader arm (UDP) -> /so101/joint_command, only when /so101/mode == teleop
+# run: ros2 run so101_control teleop_node --ros-args -p calib_file:=$PWD/partB1/teleop_calib.json
 # calibration: sim[rad] = SIGN * radians(leader_deg - ZERO_deg)
 #   /so101/teleop_zero (std_msgs/Empty)  : leader is in the sim zero pose -> store ZERO
 #   /so101/teleop_flip (std_msgs/String) : joint name -> reverse its direction
@@ -16,7 +17,7 @@ JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_ro
 LIMITS = [(-1.920, 1.920), (-1.745, 1.745), (-1.690, 1.690),
           (-1.658, 1.658), (-2.744, 2.841), (-0.175, 1.745)]
 G_CLOSE, G_OPEN = 0.0, 1.2
-CALIB = "/workspace/so101_project/teleop_calib.json"
+CALIB = "/workspace/so101_project/teleop_calib.json"  # default; override: --ros-args -p calib_file:=<path>
 
 
 class Teleop(Node):
@@ -28,10 +29,11 @@ class Teleop(Node):
         self.create_subscription(String, "/so101/teleop_flip", self.on_flip, 10)
         self.mode = "waypoint"
         self.last = None
+        self.calib = self.declare_parameter("calib_file", CALIB).value
         self.cal = {"zero": {j: 0.0 for j in JOINTS[:-1]}, "sign": {j: 1 for j in JOINTS}}
-        if os.path.exists(CALIB):
-            self.cal = json.load(open(CALIB))
-            self.get_logger().info(f"loaded {CALIB}")
+        if os.path.exists(self.calib):
+            self.cal = json.load(open(self.calib))
+            self.get_logger().info(f"loaded {self.calib}")
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("127.0.0.1", 5005))
         self.sock.setblocking(False)
@@ -44,7 +46,7 @@ class Teleop(Node):
             self.get_logger().info(f"CALIB {j:13s} sign={self.cal['sign'][j]:+d} zero={z:+7.1f} deg")
 
     def save(self):
-        json.dump(self.cal, open(CALIB, "w"), indent=1)
+        json.dump(self.cal, open(self.calib, "w"), indent=1)
         self.show()
 
     def on_mode(self, msg):

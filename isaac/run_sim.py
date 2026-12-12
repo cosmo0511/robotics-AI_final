@@ -14,6 +14,7 @@
        /duckie/ground_truth/pose       geometry_msgs/PoseStamped  ** 평가 전용 ** (주행 노드는 사용 금지)
        /sim/start_condition            std_msgs/String (latched)  현재 출발 조건 ID
        /sim/reset             (구독)   std_msgs/String            시험 반복용: 로봇을 출발 조건 ID 자세로 되돌림
+       /sim/cube/pose                  geometry_msgs/PoseStamped  ** 평가 전용 ** 통합 장면의 큐브 위치 (mission_evaluator)
   4) --selftest : ROS 없이 바퀴 드라이브만으로 물리 동작(전진·회전·정지)을 측정 (GPU 없이 CPU 물리로도 실행 가능)
 
 실행 (Isaac Sim 5.1, 팀 공통 환경. 6.x 용 경로도 유지):
@@ -22,6 +23,7 @@
   export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/isaacsim/exts/isaacsim.ros2.bridge/humble/lib
   ~/isaacsim/python.sh isaac/run_sim.py --cond A-01
   (Docker:  tools/isaac51_docker.sh isaac/run_sim.py --cond A-01)
+  통합 미션: --scene isaac/assets/mission_scene.usda  (SO-101·큐브·SO-101 ROS 그래프 포함, README 8절)
 """
 from __future__ import annotations
 
@@ -71,6 +73,7 @@ from duckie_control.params import load_params  # noqa: E402
 from duckie_control.track import Track, load_track_config  # noqa: E402
 
 ROBOT = "/World/duckiebot"
+CUBE = "/World/so101_cube"   # 통합 장면(mission_scene.usda)에만 있음. 위치는 평가 전용으로 발행
 BASE = f"{ROBOT}/base_link"
 CAMERA = f"{BASE}/camera_link/front_camera"
 LED_SHADER = f"{ROBOT}/Looks/led_material/Shader"
@@ -421,6 +424,11 @@ class SimRosNode:
         self.RigidPrim = RigidPrim
         self.art = Articulation(ROBOT)
         self.body = RigidPrim(BASE)  # play 전에 생성 (play 후 생성 시 physics view 무효화 문제 — 자체 시험에서 확인)
+        # 통합 장면: 큐브 ground truth (mission_evaluator 의 적재 성공 판정 전용, 미션 진행에는 쓰지 않음)
+        self.cube = None
+        if omni.usd.get_context().get_stage().GetPrimAtPath(CUBE).IsValid():
+            self.cube = RigidPrim(CUBE)
+            self.pub_cube = self.node.create_publisher(PoseStamped, "/sim/cube/pose", 10)
         self.pending_reset = None
         self.cond = args.cond
         self._publish_cond()
@@ -455,6 +463,15 @@ class SimRosNode:
         m.pose.position.x, m.pose.position.y, m.pose.position.z = (float(v) for v in pos)
         m.pose.orientation.w, m.pose.orientation.x, m.pose.orientation.y, m.pose.orientation.z = (float(v) for v in ori)
         self.pub_gt.publish(m)
+        if self.cube is not None:
+            cpos, cori = self.cube.get_world_poses()
+            cpos, cori = cpos.numpy()[0], cori.numpy()[0]
+            c = self.PoseStamped()
+            c.header = m.header
+            c.pose.position.x, c.pose.position.y, c.pose.position.z = (float(v) for v in cpos)
+            c.pose.orientation.w, c.pose.orientation.x, c.pose.orientation.y, c.pose.orientation.z = (
+                float(v) for v in cori)
+            self.pub_cube.publish(c)
 
     def follow_chase_cam(self):
         pos, ori = self.body.get_world_poses()

@@ -26,7 +26,10 @@ loading_zone:
   center: [1.06, 0.93]             # 적재 구역(큐브 놓는 판) 중심 x, y
   size: [0.14, 0.14]
   cube_size: 0.025
-so101_base_suggestion: [1.10, 0.70, 180.0]   # x, y, yaw[deg]
+so101_base_suggestion: [1.10, 0.70, 180.0]   # x, y, yaw[deg]  (Part A 초기 제안. 최종값은 아래 so101_base)
+# 통합 미션 확정 배치 (Part B-1 README 6.5절): SO-101 기준 큐브 (0.20, 0) -> 월드 (1.05, 0.911),
+# SO-101 기준 놓기 목표 (0, 0.20) -> 월드 (0.850, 0.711) = 도킹 시 적재함 중심. isaac/build_so101_layer.py 가 사용
+so101_base: [1.05, 0.711, 90.0]              # x, y, yaw[deg]
 
 # R2 시험 출발 조건 (README 9절 / 보고서 시험 기록표 A-xx 와 같은 ID)
 start_conditions:
