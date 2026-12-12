@@ -387,6 +387,8 @@ ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: waypoint}"   # 경�
 
 환경: Ubuntu 22.04, ROS 2 Humble (Isaac 내장 Humble 브리지 + 시스템 Humble 노드), Isaac Sim 5.1.0 (pip, conda), RTX 5070 Laptop 8 GB, `ROS_DOMAIN_ID=37`. 시간은 시뮬레이션 시간 (이 PC 실시간 비율 약 0.93). 증빙: `docs/evidence/mission_r6/`.
 
+> 팀 공통 환경(Ubuntu 24.04, ROS 2 Jazzy, Isaac Sim 5.1.0, Python 3.11)에서 같은 시험(I-01~I-04)을 추가로 실행할 예정이다. 결과는 이 표에 이어서 적는다.
+
 | 시도 | ID | 출발 조건 | 결과 | 주행 / 적재 / 전체 (s) | 큐브 최종 위치 (m, 월드) | 적재함 안 | 도킹 오차 (e_long, e_lat cm, e_yaw °) | 실패 원인 |
 |---|---|---|---|---|---|---|---|---|
 | 0 | (GUI 확인) | A-01 | 실패 (Isaac 종료) | - | - | - | - | `--scene` 상대 경로 → sublayer 를 `isaac/assets/isaac/assets/...` 로 찾음. `run_sim.py` 에서 절대 경로로 수정 |
@@ -642,7 +644,7 @@ ros2 run mission_control mission_test.sh I-02
 
 성공 판정 (`mission_results.csv` `success`): mission manager 가 `DONE`(LED blue)이고, `DONE` 2 s·5 s 뒤 두 번 모두 큐브 중심이 적재함 안쪽(벽 두께·큐브 크기 반영, ±2.45 cm)이며 벽 윗면(z 0.05 m)보다 낮고, 두 시점 사이 이동이 5 mm 이하. 큐브 위치는 Isaac `/sim/cube/pose`(평가 전용)로 잰다. 보고서 기록표에는 결과, 단계별 시간(`t_drive_s`, `t_load_s`, `t_total_s`), 큐브 최종 위치, 도킹 오차(`mission_dock.csv`), 실패 원인을 옮긴다.
 
-결과: I-01~I-04 **4/4 성공** (I-01 은 2회 성공, 실패 2회는 환경 문제로 미션 시작 전). 전체 기록표 6.6절, 증빙 `docs/evidence/mission_r6/`.
+결과: I-01~I-04 **4/4 성공** (I-01 은 2회 성공, 실패 2회는 환경 문제로 미션 시작 전). 전체 기록표 6.6절, 증빙 `docs/evidence/mission_r6/`. (Ubuntu 22.04 / ROS 2 Humble 에서 실행. Ubuntu 24.04 / ROS 2 Jazzy 에서 추가 실행 예정)
 
 ## 10. 팀원 및 역할
 
