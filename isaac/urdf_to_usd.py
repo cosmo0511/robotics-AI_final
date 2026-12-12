@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""duckiebot.urdf -> duckiebot.usda 변환기 (pxr 만 사용: Isaac Sim 앱/GPU 없이 실행 가능).
+"""duckiebot.urdf -> duckiebot.usda 변환기 (pxr 만 사용, GPU 불필요. Isaac Sim 5.1 에서는 pxr 를 쓰려고 앱을 headless 로 잠깐 띄운다).
 
 왜 직접 변환하나?
-  Isaac Sim 6.2 URDF Importer 도 사용할 수 있지만(README 4.3절), 출력이 variant·instanceable 구조라서
+  Isaac Sim URDF Importer 도 사용할 수 있지만(README 4.3절), 출력이 variant·instanceable 구조라서
   LED 재질 색 변경·바퀴 드라이브·마찰 재질을 장면 쪽에서 다시 덮어써야 한다. 이 스크립트는 우리 URDF가 쓰는
   기본 도형(box·cylinder·sphere)만 지원하는 대신, 물리 설정을 한곳에서 명시적으로 정한다.
 
@@ -16,17 +16,23 @@
   - 전방 카메라: UsdGeom.Camera (해상도·화각은 duckiebot_params.yaml)
 
 실행:  (Isaac Sim python 또는 pxr 가 설치된 python)
-  ~/Simulation/IsaacSim/_build/linux-x86_64/release/python.sh isaac/urdf_to_usd.py
+  ~/isaacsim/python.sh isaac/urdf_to_usd.py
 """
 from __future__ import annotations
 
 import argparse
 import math
 import os
+import sys
 import xml.etree.ElementTree as ET
 
 import numpy as np
 import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pxr_boot import ensure_pxr  # noqa: E402
+
+ensure_pxr()  # Isaac Sim 5.1: 앱을 띄워야 pxr import 가능
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 

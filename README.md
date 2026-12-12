@@ -13,14 +13,15 @@ Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_dem
 
 | 항목 | 값 |
 |---|---|
-| OS | Ubuntu 24.04 |
-| ROS 2 | Jazzy (`/opt/ros/jazzy`) |
-| Isaac Sim | 6.2.0 (소스 빌드: `~/Simulation/IsaacSim/_build/linux-x86_64/release`) |
-| Python | 3.12 (ROS 노드: 시스템 python3 / Isaac 스크립트: Isaac `python.sh`) |
+| OS | Ubuntu 22.04 (ROS 2 Humble) 또는 24.04 (ROS 2 Jazzy) |
+| ROS 2 | Humble (`/opt/ros/humble`) 또는 Jazzy (`/opt/ros/jazzy`). 아래 명령의 `humble` 을 자기 배포판으로 바꿔 쓴다 |
+| Isaac Sim | **5.1.0 (팀 공통 환경)**. 설치 위치 예: `~/isaacsim` (아래 `ISAAC_PY=~/isaacsim/python.sh`). 처음 개발은 6.2 에서 했고, 6.x 용 코드 경로도 남겨 둠 |
+| Python | ROS 노드: 시스템 python3 (Humble 3.10 / Jazzy 3.12) / Isaac 스크립트: Isaac `python.sh` (5.1 은 3.11) |
 | 개발 PC | RTX 4060 Laptop GPU (Isaac RTX 렌더링·카메라에는 NVIDIA 드라이버가 정상 로딩돼 있어야 함) |
 | 실물 장비 | SO-101 leader (`/dev/ttyACM0`) / follower (`/dev/ttyACM1`), Jetson (LeRobot 0.7.0, Docker), 손목 카메라 1대 (OpenCV index 0, 640×480, 25 fps, 추가 카메라 없음). 학습은 Google Colab T4 GPU |
 
 의존 패키지(ROS 노드): `rclpy`, `cv_bridge`, `python3-opencv`, `python3-numpy`, `python3-scipy`(오프라인 시험만), `xacro`, `robot_state_publisher`.
+설치: `sudo apt install ros-$ROS_DISTRO-xacro ros-$ROS_DISTRO-robot-state-publisher ros-$ROS_DISTRO-cv-bridge python3-opencv python3-scipy` (`xacro` 가 없으면 `partA.launch.py` 가 `file not found: 'xacro'` 로 멈춘다).
 
 ## 2. 인터페이스 표
 
@@ -79,6 +80,7 @@ robotics_final/
 │   ├── urdf_to_usd.py               # URDF -> Duckiebot USD 변환 (pxr, 직접 작성)
 │   ├── build_scene.py               # 트랙(라인·정지선)·적재 구역·조명 장면 USD 생성
 │   ├── run_sim.py                   # Isaac Sim 실행: ROS 2 bridge 그래프, LED, ground truth, 리셋, 자체 시험
+│   ├── pxr_boot.py                  # Isaac Sim 5.1 에서 pxr import 준비 (urdf_to_usd·build_scene 공용)
 │   └── assets/
 │       ├── duckiebot.usda           # Duckiebot 로봇 (생성물)
 │       └── partA_scene.usda         # Part A 장면 (생성물, duckiebot.usda 참조)
@@ -103,18 +105,45 @@ robotics_final/
 ├── partB2/                          # Part B-2 실물 SO-101 ACT
 │   └── B2_ACT_학습_Colab.ipynb      # Colab ACT 학습 노트북
 └── tools/
+    ├── isaac51_docker.sh            # Isaac Sim 5.1 Docker 로 isaac/*.py 실행 (4.0절)
+    ├── fastdds_udp_only.xml         # 컨테이너↔호스트 ROS 2 통신용 FastDDS 설정 (UDP 만)
     ├── offline_sim.py               # GPU 없이 하는 SIL 시험 (합성 카메라 + 차동구동)
     └── fake_sim_node.py             # Isaac 대용 ROS 노드 (토픽 연결 시험용)
 ```
 
 ## 4. Isaac Sim 장면 준비
 
+### 4.0 Isaac Sim 5.1 과 ROS 2 (먼저 읽기)
+
+Isaac Sim 5.1 의 Python 은 3.11 이라 시스템 ROS 2 의 rclpy(Humble 3.10, Jazzy 3.12)를 쓸 수 없다. 대신 Isaac Sim 에 들어 있는 ROS 2 라이브러리를 쓴다.
+**Isaac Sim 을 실행하는 터미널에서는 `/opt/ros/.../setup.bash` 를 source 하지 말고** 아래 환경변수만 설정한다 (ROS 노드를 실행하는 다른 터미널은 평소처럼 source).
+
+```bash
+export ISAAC_PY=~/isaacsim/python.sh          # Isaac Sim 5.1 설치 위치에 맞게
+export ROS_DISTRO=humble                      # Jazzy 를 쓰면 jazzy
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$(dirname $ISAAC_PY)/exts/isaacsim.ros2.bridge/$ROS_DISTRO/lib
+```
+
+로그에 `Attempting to load internal rclpy for ROS Distro: humble` → `rclpy loaded` 가 나오면 정상이다. `ROS_DOMAIN_ID` 는 ROS 노드 터미널과 같아야 한다.
+
+**Docker 로 실행 (Isaac Sim 5.1 을 설치하지 않은 PC)**: `tools/isaac51_docker.sh` 가 `nvcr.io/nvidia/isaac-sim:5.1.0` 컨테이너 안에서 같은 스크립트를 실행한다. 위 환경변수는 스크립트가 설정하므로 `$ISAAC_PY` 자리에 그대로 쓰면 된다.
+
+```bash
+docker pull nvcr.io/nvidia/isaac-sim:5.1.0                          # 처음 한 번 (약 8 GB)
+tools/isaac51_docker.sh isaac/run_sim.py --cond A-01               # GUI
+tools/isaac51_docker.sh isaac/run_sim.py --headless --cond A-01    # 화면 없이
+```
+
+컨테이너는 공유메모리 없이 UDP 로만 통신하도록 `tools/fastdds_udp_only.xml` 을 쓴다. 호스트에서 토픽 목록은 보이는데 데이터가 안 오면 ROS 노드 터미널에도 `export FASTRTPS_DEFAULT_PROFILES_FILE=$PWD/tools/fastdds_udp_only.xml` 을 설정한다.
+
+### 4.1 장면 생성
+
 ```bash
 cd ~/robotics_final
-ISAAC_PY=~/Simulation/IsaacSim/_build/linux-x86_64/release/python.sh
 
-# (1) xacro -> URDF (치수를 바꿨을 때만)
-source /opt/ros/jazzy/setup.bash
+# (1) xacro -> URDF (치수를 바꿨을 때만, ROS 터미널에서)
+source /opt/ros/humble/setup.bash
 cd ros2_ws/src/duckie_description && xacro urdf/duckiebot.urdf.xacro params:=$PWD/config/duckiebot_params.yaml > urdf/duckiebot.urdf && cd -
 
 # (2) URDF -> USD, 장면 생성  (결과: isaac/assets/duckiebot.usda, partA_scene.usda)
@@ -133,17 +162,17 @@ $ISAAC_PY isaac/build_scene.py
 
 ```bash
 cd ~/robotics_final/ros2_ws
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/humble/setup.bash   # 또는 jazzy
 colcon build --symlink-install
 source install/setup.bash
 ```
 
-### 5.2 실행 (터미널 3개, 모두 `source /opt/ros/jazzy/setup.bash && source ~/robotics_final/ros2_ws/install/setup.bash`)
+### 5.2 실행 (터미널 3개. T1 은 4.0절 환경변수만, T2·T3 은 `source /opt/ros/humble/setup.bash && source ~/robotics_final/ros2_ws/install/setup.bash`)
 
 ```bash
 # T1: Isaac Sim (GUI). --cond 로 출발 조건 선택, --headless 로 화면 없이 실행
 #     --chase-cam: 로봇을 뒤에서 따라가는 3인칭 카메라를 /sim/chase_cam/image_raw 로 발행 (LED 확인·시연 영상용)
-~/Simulation/IsaacSim/_build/linux-x86_64/release/python.sh ~/robotics_final/isaac/run_sim.py --cond A-01
+$ISAAC_PY ~/robotics_final/isaac/run_sim.py --cond A-01      # Docker: tools/isaac51_docker.sh isaac/run_sim.py --cond A-01
 
 # T2: Duckiebot 노드 (duckie_base + line_follower + dock_evaluator + robot_state_publisher)
 ros2 launch duckie_control partA.launch.py
@@ -380,7 +409,8 @@ ros2 run duckie_control run_test.sh A-02     # 또는 ros2_ws/src/duckie_control
 
 판정 기준: 라인 이탈이 없을 것(바퀴축 중심이 라인 중심에서 3.25 cm 이내). 도킹 허용 범위: 진행 방향 ±1.5 cm, 좌우 ±1.5 cm, 방향 ±8° (근거는 `docs/partA_report.md` 3.6절). Ground truth는 이 판정에만 쓴다.
 
-결과 (Isaac Sim, 2026-12-11, 조건마다 3회): **15/15 성공**, 라인 이탈 0회, 최대 정지 오차 |e_long| 0.20 cm, |e_lat| 0.08 cm, |e_yaw| 0.34°. 자세한 표는 `docs/partA_report.md` 4.1절, 원본은 `docs/evidence/partA_results_isaac_gpu.csv`.
+결과 (Isaac Sim 6.2, 2026-12-11, 조건마다 3회): **15/15 성공**, 라인 이탈 0회, 최대 정지 오차 |e_long| 0.20 cm, |e_lat| 0.08 cm, |e_yaw| 0.34°. 자세한 표는 `docs/partA_report.md` 4.1절, 원본은 `docs/evidence/partA_results_isaac_gpu.csv`.
+Isaac Sim 5.1 (Docker, ROS 2 Humble, 2026-12-12) 에서 같은 시험을 다시 해도 **15/15 성공**, 라인 이탈 0회, |e_long| ≤ 0.11 cm, |e_lat| ≤ 0.08 cm, |e_yaw| ≤ 0.33°, 주행 시간 차이 0.1 s 이내 (`docs/evidence/partA_results_isaac51.csv`, 물리 자체 시험 `docs/evidence/selftest_physics_isaac51.json`).
 
 5개 조건을 3회씩 한 번에 돌리기 (시뮬레이터와 `partA.launch.py` 가 켜진 상태에서):
 

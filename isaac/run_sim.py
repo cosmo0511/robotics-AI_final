@@ -16,10 +16,12 @@
        /sim/reset             (구독)   std_msgs/String            시험 반복용: 로봇을 출발 조건 ID 자세로 되돌림
   4) --selftest : ROS 없이 바퀴 드라이브만으로 물리 동작(전진·회전·정지)을 측정 (GPU 없이 CPU 물리로도 실행 가능)
 
-실행 (ROS 2 Jazzy 를 먼저 source):
-  source /opt/ros/jazzy/setup.bash
-  ~/Simulation/IsaacSim/_build/linux-x86_64/release/python.sh isaac/run_sim.py --cond A-01
-  (pip 설치 Isaac Sim 이면:  source ~/isaacsim-env/bin/activate && python isaac/run_sim.py --cond A-01)
+실행 (Isaac Sim 5.1, 팀 공통 환경. 6.x 용 경로도 유지):
+  시스템 ROS 를 source 하지 말고 Isaac 내장 ROS 2 라이브러리를 쓴다 (README 4.0절).
+  export ROS_DISTRO=humble RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/isaacsim/exts/isaacsim.ros2.bridge/humble/lib
+  ~/isaacsim/python.sh isaac/run_sim.py --cond A-01
+  (Docker:  tools/isaac51_docker.sh isaac/run_sim.py --cond A-01)
 """
 from __future__ import annotations
 
@@ -57,12 +59,13 @@ from isaacsim import SimulationApp  # noqa: E402
 simulation_app = SimulationApp({"headless": args.headless or args.selftest, "renderer": "RaytracedLighting",
                                 "width": 1280, "height": 720})
 
-import isaacsim.core.experimental.utils.app as app_utils  # noqa: E402
 import isaacsim.core.experimental.utils.stage as stage_utils  # noqa: E402
 import numpy as np  # noqa: E402
+import omni.kit.app  # noqa: E402
+import omni.timeline  # noqa: E402
 import omni.usd  # noqa: E402
 from isaacsim.core.simulation_manager import SimulationManager  # noqa: E402
-from pxr import Gf, Sdf, UsdGeom, UsdShade  # noqa: E402
+from pxr import Gf, PhysxSchema, Sdf, UsdGeom, UsdPhysics, UsdShade  # noqa: E402
 
 from duckie_control.params import load_params  # noqa: E402
 from duckie_control.track import Track, load_track_config  # noqa: E402
@@ -80,6 +83,26 @@ LED_EMISSIVE_GAIN = 8.0
 P = load_params()
 TCFG = load_track_config()
 TRACK = Track.from_config(TCFG)
+
+
+# ----------------------------------------------------------------------------- 앱 제어 (Isaac Sim 5.1 / 6.x 공통)
+# isaacsim.core.experimental.utils.app 은 6.x 에만 있다 -> 두 버전 모두 있는 omni.timeline / 확장 관리자를 직접 쓴다.
+class app_utils:  # noqa: N801  (기존 app_utils.* 호출 이름 유지)
+    @staticmethod
+    def enable_extension(name: str) -> None:
+        omni.kit.app.get_app().get_extension_manager().set_extension_enabled_immediate(name, True)
+
+    @staticmethod
+    def play() -> None:
+        omni.timeline.get_timeline_interface().play()
+
+    @staticmethod
+    def stop() -> None:
+        omni.timeline.get_timeline_interface().stop()
+
+    @staticmethod
+    def is_playing() -> bool:
+        return omni.timeline.get_timeline_interface().is_playing()
 
 
 # ----------------------------------------------------------------------------- 장면
@@ -202,13 +225,28 @@ def build_ros_graphs() -> None:
 
 
 # ----------------------------------------------------------------------------- 물리 설정 (Isaac Sim 5.1 / 6.x 공통)
+def _physics_scenes() -> list:
+    scenes = [p for p in omni.usd.get_context().get_stage().Traverse() if p.IsA(UsdPhysics.Scene)]
+    assert scenes, "장면에 PhysicsScene 이 없음"
+    return scenes
+
+
 def setup_physics(dt: float, device: str) -> None:
     """물리 dt 와 장치 설정. 6.x 는 setup_simulation 한 번, 5.1 은 개별 함수로 같은 일을 한다."""
     if hasattr(SimulationManager, "setup_simulation"):          # Isaac Sim 6.x
         SimulationManager.setup_simulation(dt=dt, device=device)
     else:                                                       # Isaac Sim 5.1 (팀 통일 환경)
         SimulationManager.set_physics_sim_device(device)
-        SimulationManager.set_physics_dt(dt)
+        # 5.1 의 SimulationManager.set_physics_dt() 는 파일로 연 장면의 PhysicsScene 에 적용되지 않는다
+        # (play 전에는 추적 목록에 없어 조용히 무시 -> 기본 1/60 s 로 남아 자체 시험에서 전진 -9 %, 제자리 회전 -25 %).
+        # 그래서 PhysxSceneAPI 의 timeStepsPerSecond 를 USD 에 직접 쓴다.
+        for p in _physics_scenes():
+            PhysxSchema.PhysxSceneAPI.Apply(p).CreateTimeStepsPerSecondAttr().Set(int(round(1.0 / dt)))
+    # 실제로 적용됐는지 장면 값으로 확인 (버전에 따라 조용히 무시되는 일이 있었음)
+    for p in _physics_scenes():
+        hz = PhysxSchema.PhysxSceneAPI(p).GetTimeStepsPerSecondAttr().Get()
+        if hz != round(1.0 / dt):
+            print(f"[run_sim] 경고: 물리 dt 가 적용되지 않음 ({p.GetPath()} timeStepsPerSecond={hz})")
     print(f"[run_sim] 물리 dt = 1/{round(1.0 / dt)} s, 장치 = {device}")
 
 
@@ -362,7 +400,8 @@ class SimRosNode:
 
         from isaacsim.core.experimental.prims import RigidPrim
 
-        rclpy.init()
+        if not rclpy.ok():  # Isaac Sim 5.1 ROS 2 bridge 는 시작할 때 rclpy 를 이미 init 해 둔다 (두 번 init 하면 RuntimeError)
+            rclpy.init()
         self.rclpy = rclpy
         self.PoseStamped, self.String = PoseStamped, String
         self.node = Node("duckie_sim_bridge")

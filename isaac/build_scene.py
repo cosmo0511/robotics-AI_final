@@ -11,7 +11,7 @@
   /World/duckiebot         duckiebot.usda 참조, 출발 조건 A-01 자세
   /World/Cameras/top_view  시연 녹화용 위에서 본 카메라
 실행:
-  ~/Simulation/IsaacSim/_build/linux-x86_64/release/python.sh isaac/build_scene.py [--gap s0 s1]
+  ~/isaacsim/python.sh isaac/build_scene.py [--gap s0 s1]
 """
 from __future__ import annotations
 
@@ -21,6 +21,11 @@ import os
 import sys
 
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pxr_boot import ensure_pxr  # noqa: E402
+
+ensure_pxr()  # Isaac Sim 5.1: 앱을 띄워야 pxr import 가능
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade, Vt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
