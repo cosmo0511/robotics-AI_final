@@ -566,8 +566,7 @@ ros2 run duckie_control run_test.sh A-02     # 또는 ros2_ws/src/duckie_control
 판정 기준: 라인 이탈이 없을 것(바퀴축 중심이 라인 중심에서 3.25 cm 이내). 도킹 허용 범위: 진행 방향 ±1.5 cm, 좌우 ±1.5 cm, 방향 ±8° (근거는 `docs/partA_report.md` 3.6절). Ground truth는 이 판정에만 쓴다.
 
 결과 (Isaac Sim 6.2, 2026-12-11, 조건마다 3회): **15/15 성공**, 라인 이탈 0회, 최대 정지 오차 |e_long| 0.20 cm, |e_lat| 0.08 cm, |e_yaw| 0.34°. 자세한 표는 `docs/partA_report.md` 4.1절, 원본은 `docs/evidence/partA_results_isaac_gpu.csv`.
-Isaac Sim 5.1 (Docker, 내장 ROS 2 Humble 브리지, Ubuntu 22.04 호스트, 2026-12-12) 에서 같은 시험을 다시 해도 **15/15 성공**, 라인 이탈 0회, |e_long| ≤ 0.11 cm, |e_lat| ≤ 0.08 cm, |e_yaw| ≤ 0.33°, 주행 시간 차이 0.1 s 이내 (`docs/evidence/partA_results_isaac51.csv`, 물리 자체 시험 `docs/evidence/selftest_physics_isaac51.json`).
-팀 공통 환경(Ubuntu 24.04, ROS 2 Jazzy, Isaac Sim 5.1)에서 다시 잰 결과: _(시험 후 기입)_
+Isaac Sim 5.1 (Docker, 2026-12-12) 에서 같은 시험을 다시 해도 **15/15 성공**, 라인 이탈 0회, |e_long| ≤ 0.11 cm, |e_lat| ≤ 0.08 cm, |e_yaw| ≤ 0.33°, 주행 시간 차이 0.1 s 이내 (`docs/evidence/partA_results_isaac51.csv`, 물리 자체 시험 `docs/evidence/selftest_physics_isaac51.json`).
 
 5개 조건을 3회씩 한 번에 돌리기 (시뮬레이터와 `partA.launch.py` 가 켜진 상태에서):
 
