@@ -1,0 +1,20 @@
+시험 I-04 (출발 조건 A-04) 시작, 로그 /home/u/duckie_tests/logs/I-04_20261212_151730.log
+wall_time,test_id,start_cond,result,stop_reason,t_drive_s,t_load_s,t_total_s,cube_x,cube_y,cube_z,cube_rel_x,cube_rel_y,in_bed,moved_mm,success
+2026-12-12 15:18:24,I-04,A-04,DONE,,8.30,19.50,27.80,0.8459,0.7102,0.0445,0.0104,0.0034,True,0.0,True
+[WAIT_READY] WAIT_READY (test I-04, log /home/u/duckie_tests/mission_log.csv)
+[DRIVING] DRIVING
+[DRIVING] DRIVING/WAIT_LINE
+[DRIVING] LED off: ok
+[DRIVING] line_follower start: ok 출발 (WAIT_LINE)
+[DRIVING] DRIVING/FOLLOW
+[DRIVING] DRIVING/APPROACH
+[DRIVING] DRIVING/ARRIVED
+[DRIVING] /mission/arrived True received
+[LOADING] LOADING: arrived
+[LOADING] /mission/load_start published
+[LOADING] LOADING/arm RUNNING
+[LOADING] LED green: ok
+[LOADING] LOADING/arm DONE
+[LOADING] /mission/loaded received
+[DONE] DONE: loaded
+[DONE] LED blue: ok

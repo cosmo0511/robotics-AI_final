@@ -1,0 +1,2 @@
+test_id,datetime,start_condition,start_note,result,run_time_s,max_cte_cm,off_line,line_lost_events,e_long_cm,e_lat_cm,e_yaw_deg,in_dock_tolerance,note
+A-04#1,2026-12-12T15:17:51,A-04,곡선 구간 중간에서 출발,ARRIVED,9.3,1.72,False,0,0.34,0.07,-0.33,True,

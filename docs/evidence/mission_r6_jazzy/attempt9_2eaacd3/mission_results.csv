@@ -1,0 +1,2 @@
+wall_time,test_id,start_cond,result,stop_reason,t_drive_s,t_load_s,t_total_s,cube_x,cube_y,cube_z,cube_rel_x,cube_rel_y,in_bed,moved_mm,success
+2026-12-12 15:18:24,I-04,A-04,DONE,,8.30,19.50,27.80,0.8459,0.7102,0.0445,0.0104,0.0034,True,0.0,True
