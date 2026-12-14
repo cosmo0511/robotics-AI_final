@@ -1,0 +1,15 @@
+B-2 평가에 실제로 쓴 lerobot-rollout 명령 (b2_eval.sh의 변수를 채운 형태)
+E-01 ~ E-10, 2026-12-14 실행. 제한 시간 40초, checkpoint 020000. container 안에서 실행.
+E-02부터는 이미 저장된 시도가 있어 맨 끝에 --resume=true 가 붙음.
+
+lerobot-rollout --strategy.type=episodic \
+  --policy.path=/root/so101_lab/outputs/train/act_b2_g4/checkpoints/020000/pretrained_model \
+  --robot.type=so101_follower --robot.port=/dev/ttyACM1 --robot.id=follower_g4 \
+  --robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 25} }" \
+  --dataset.repo_id=local/rollout_b2_g4_eval --dataset.root=/root/so101_lab/data/rollout_b2_g4_eval \
+  --dataset.single_task="Pick up the cube and put it in the box" \
+  --dataset.num_episodes=1 --dataset.episode_time_s=40 --dataset.reset_time_s=0 \
+  --dataset.push_to_hub=false --dataset.fps=25 \
+  --fps=25 --device=cuda --display_data=true [--resume=true]
+
+참고: 영상 없이 한 1차 E-01(집계 제외)은 b2_eval_novideo.sh(--strategy.type=base --duration=40)로 실행.
