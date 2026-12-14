@@ -94,7 +94,7 @@ robotics_final/
 ├── docs/
 │   ├── partA_report.md              # 보고서 Part A 절 초안 (모델·물리·제어·영상처리·시험 기록)
 │   ├── offline_sil_traj.png         # 오프라인 SIL 궤적
-│   └── evidence/                    # 증빙: R1 결과(r1_check_*.md), Isaac 시험 CSV, LED·카메라 화면, 시연 영상(isaac_demo_A01.mp4)
+│   └── evidence/                    # 증빙: R1 결과(r1_check_*.md), Isaac 시험 CSV, LED·카메라 화면, 시연 영상(isaac_demo_A01.mp4), B-2 손실 곡선(partB2_loss_curve.png)
 ├── isaac/
 │   ├── urdf_to_usd.py               # URDF -> Duckiebot USD 변환 (pxr, 직접 작성)
 │   ├── build_scene.py               # 트랙(라인·정지선)·적재 구역·조명 장면 USD 생성
@@ -144,7 +144,12 @@ robotics_final/
 │   ├── teleop_calib.json            # R4 보정값
 │   └── joint_log_*.csv              # R3 시험 관절 명령 로그
 ├── partB2/                          # Part B-2 실물 SO-101 ACT
-│   └── B2_ACT_학습_Colab.ipynb      # Colab ACT 학습 노트북
+│   ├── b2_rec.sh                    # 시연 녹화 (lerobot-record, 1회 35 s)
+│   ├── B2_ACT_학습_Colab.ipynb      # Colab ACT 학습 노트북
+│   ├── b2_eval.sh                   # 평가 (lerobot-rollout, 40 s, 손목 영상 저장)
+│   ├── b2_eval_novideo.sh           # 이전 평가 스크립트 (집계 제외 1차 E-01)
+│   ├── 평가_rollout_명령.txt        # 평가에 실제 실행한 명령 전문
+│   └── B2_평가기록표.csv            # 10회 평가 기록
 └── tools/
     ├── isaac51_docker.sh            # Isaac Sim 5.1 Docker 로 isaac/*.py 실행 (4.0절)
     ├── fastdds_udp_only.xml         # 컨테이너↔호스트 ROS 2 통신용 FastDDS 설정 (UDP 만)
@@ -689,5 +694,5 @@ ros2 run mission_control mission_test.sh I-02
 |---|---|
 | _홍다경_ | Part A: Duckiebot 모델·ROS 2 제어·라인 추종·도킹 |
 | _김미송_ | Part B-1 |
-| _이주은_ | Part B-2 |
+| _이주은_ | Part B-2: 실물 SO-101 시연 20개 녹화(b2_rec.sh), Colab ACT 학습(노트북), 실물 평가 10회(b2_eval.sh)와 기록표 |
 | _김송연_ | 통합 미션 |
