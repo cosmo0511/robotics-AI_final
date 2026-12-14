@@ -441,7 +441,7 @@ lerobot-train --dataset.repo_id=local/so101_b2_g4 --dataset.root=/content/data/s
   --batch_size=8 --steps=30000 --num_workers=2 --save_freq=1000 \
   --output_dir=/content/outputs/train/act_b2_g4 --job_name=act_b2_g4
 ```
-설정: ACT 기본값 (chunk_size 100, n_action_steps 100, temporal ensembling 없음), AdamW lr 1e-5, seed 1000, 약 52M 파라미터. T4에서 30,000 step에 2시간 53분 (약 22.7 epoch). loss 6.809 (step 200) → 0.086 (step 30000). 1000 step마다 체크포인트를 저장했고, Drive에는 10000·20000 step 모델만 남아 있다.(30000 step은 Drive 용량 부족으로 저장 실패).
+설정: ACT 기본값 (chunk_size 100, n_action_steps 100, temporal ensembling 없음), AdamW lr 1e-5, seed 1000, 약 52M 파라미터. T4에서 30,000 step에 2시간 53분 (약 22.7 epoch). loss 6.809 (step 200) → 0.086 (step 30000). 1000 step마다 체크포인트를 저장했고, Drive에는 10000·20000 step 모델만 남아 있다(30000 step은 Drive 용량 부족으로 저장 실패).
 ![ACT 손실 곡선](docs/evidence/partB2_loss_curve.png)
 
 ### 7.6 실행 (학습한 정책으로 로봇 움직이기)
@@ -502,7 +502,7 @@ partB2/b2_eval.sh E-01 처럼 시도 ID를 붙여 한 번에 1회씩 실행하�
 | E-06 | N1 | 실패 | 접근 실패 | – | 큐브가 보였으나 B 위치 쪽 빈 곳을 집음 |
 | E-07 | N2 | 실패 | 접근 실패 | – | 화면 가장자리에 잠깐 보였으나 빈 곳을 집음 |
 | E-08 | N1 | 실패 | 접근 실패 | – | 4번 접근 모두 빗나감, 큐브를 밀어냄 |
-| E-09 | N2 | 실패 | 접근 실패 | – | 준비 자세에서 큐브가 보이지 않음 |
+| E-09 | N2 | 실패 | 접근 실패 | – | 0~10 s 동안 시작 자세에 머물러 큐브가 화면에 없음. 12~14 s에 팔을 들자 잠깐 보임(준비 자세까지 일어나지 못함) |
 | E-10 | N1 | 실패 | 접근 실패 | – | 큐브가 화면 가운데 보였으나 3번 모두 빗나감 |
 
 **성공률**
@@ -519,6 +519,7 @@ partB2/b2_eval.sh E-01 처럼 시도 ID를 붙여 한 번에 1회씩 실행하�
 
 **요약**: 학습 위치에서는 접근·파지·배치가 되지만, 새 위치에서는 큐브가 보여도 접근하지 못했다. 시연을 두 위치에서만 녹화해 정책이 "배운 위치로 가기"를 익힌 것으로 보인다. 또 녹화 때 넣자마자 저장해 "넣은 뒤 멈추기"가 데이터에 없어, 놓은 뒤에도 계속 움직였다(E-04는 다시 꺼냄). 자세한 분석은 최종 보고서 4.5절.
 
+평가 기록표(partB2/B2_평가기록표.csv) 메모의 "준비 자세"는 시작 자세(팔을 오므린 자세)를 뜻한다.
 평가 명령 전문: `partB2/평가_rollout_명령.txt` · 평가 기록: `partB2/B2_평가기록표.csv`
  
 ## 8. 통합 미션 실행
