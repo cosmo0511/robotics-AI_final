@@ -418,7 +418,7 @@ lerobot-calibrate --teleop.type=so101_leader --teleop.port=/dev/ttyACM0 --teleop
 ```
 
 ### 7.4 시연 녹화 (Jetson)
-시연 20개, 1개당 35 s, 리셋 15 s. 큐브 위치 A·B 각 10개, 상자 위치 고정.
+시연 20개, 1개당 최대 35 s(큐브를 넣으면 → 키로 일찍 저장, 평균 약 21 s), 리셋 15 s. 큐브 위치 A·B 각 10개, 상자 위치 고정.
 ```bash
 lerobot-record \
   --robot.type=so101_follower --robot.port=/dev/ttyACM1 --robot.id=follower_g4 \
@@ -446,17 +446,17 @@ lerobot-train --dataset.repo_id=local/so101_b2_g4 --dataset.root=/content/data/s
 ### 7.6 실행 (학습한 정책으로 로봇 움직이기)
 LeRobot 0.7.0에서는 정책 실행을 `lerobot-record`가 아니라 `lerobot-rollout`으로 한다 (`lerobot-record`는 데이터 수집 전용). Drive의 `models_act_b2_g4/020000` 폴더를 Jetson에 복사해 그 안의 `pretrained_model` 폴더를 지정한다. 평가에는 20000 step 모델을 쓴다.
 ```bash
-lerobot-rollout \
-  --strategy.type=episodic \
-  --policy.path=<모델 폴더>/020000/pretrained_model \
+lerobot-rollout --strategy.type=episodic \
+  --policy.path=/root/so101_lab/outputs/train/act_b2_g4/checkpoints/020000/pretrained_model \
   --robot.type=so101_follower --robot.port=/dev/ttyACM1 --robot.id=follower_g4 \
-  --robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 25}}" \
-  --fps=25 \
-  --dataset.repo_id=local/eval_so101_b2_g4 --dataset.root=/root/so101_lab/data/eval_so101_b2_g4 --dataset.fps=25 \
+  --robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 25} }" \
+  --dataset.repo_id=local/rollout_b2_g4_eval --dataset.root=/root/so101_lab/data/rollout_b2_g4_eval \
+  --dataset.single_task="Pick up the cube and put it in the box" \
   --dataset.num_episodes=1 --dataset.episode_time_s=40 --dataset.reset_time_s=0 \
-  --dataset.single_task="Pick up the cube and put it in the box" --dataset.push_to_hub=false
+  --dataset.push_to_hub=false --dataset.fps=25 \
+  --fps=25 --device=cuda --display_data=true
 ```
-b2_eval.sh로 한 번에 1회씩 실행하고, 두 번째 시도부터 --resume=true를 붙여 같은 데이터셋에 이어 저장한다. 시도 사이에 큐브를 다음 위치에 놓는다. 오른쪽 화살표(→) 키: 현재 시도 일찍 끝내기, Esc 키: 평가 중단.
+partB2/b2_eval.sh E-01 처럼 시도 ID를 붙여 한 번에 1회씩 실행하고, E-02부터는 같은 데이터셋에 이어 저장하도록 --resume=true가 자동으로 붙는다. 시도 사이에 큐브를 다음 위치에 놓고 팔을 준비 자세로 되돌린다. 실행 중 키는 맥 터미널에서 누른다: n = 현재 시도 저장하고 끝내기, q = 끝내기 (r은 시도가 지워지므로 누르지 않는다).
  
 ### 7.7 데이터셋·모델 다운로드
 모델(각 약 180 MB)과 데이터셋은 용량이 커서 저장소에 넣지 않고 링크로 둔다.
@@ -516,7 +516,7 @@ b2_eval.sh로 한 번에 1회씩 실행하고, 두 번째 시도부터 --resume=
 
 **집계에서 뺀 시도**: 1차 E-01(A)은 영상 저장 없는 이전 스크립트(`partB2/b2_eval_novideo.sh`)로 실행해 성공했으나, 손목 영상을 남기려고 `b2_eval.sh`로 바꿔 E-01부터 다시 평가했다.
 
-**요약**: 학습 위치에서는 접근·파지·배치가 되지만, 새 위치에서는 큐브가 보여도 접근하지 못했다. 시연을 두 위치에서만 녹화해 정책이 "배운 위치로 가기"를 익힌 것으로 보인다. 또 녹화 때 넣자마자 저장해 "넣은 뒤 멈추기"가 데이터에 없어, 놓은 뒤에도 계속 움직였다(E-04는 다시 꺼냄). 자세한 분석은 보고서 4.7절.
+**요약**: 학습 위치에서는 접근·파지·배치가 되지만, 새 위치에서는 큐브가 보여도 접근하지 못했다. 시연을 두 위치에서만 녹화해 정책이 "배운 위치로 가기"를 익힌 것으로 보인다. 또 녹화 때 넣자마자 저장해 "넣은 뒤 멈추기"가 데이터에 없어, 놓은 뒤에도 계속 움직였다(E-04는 다시 꺼냄). 자세한 분석은 최종 보고서 4.5절.
 
 평가 명령 전문: `partB2/평가_rollout_명령.txt` · 평가 기록: `partB2/B2_평가기록표.csv`
  
@@ -663,7 +663,7 @@ python3 -m pytest ros2_ws/src/mission_control/test   # mission manager 상태 �
 - 시작 조건: 매 시도 같은 준비 자세, 상자 위치 고정, 조명 동일
 - 제한 시간: 40 s (모든 시도에 동일 적용)
 - 성공: 40 s 종료 시점에 큐브가 상자 안에 있고 그리퍼가 큐브에서 떨어진 상태
-- 실패 유형: 접근 실패, 파지 실패, 낙하, 시간 초과, 안전 정지. 실행 중 사람이 개입한 시도는 실패
+- 실패 유형: 접근 실패, 파지 실패, 낙하, 놓은 뒤 다시 꺼냄, 시간 초과, 안전 정지. 실행 중 사람이 개입한 시도는 실패
 - 기록: 성공률을 학습 위치 / 새 위치 / 전체로 나눠 "성공/시도"로 적음 (결과는 7.8절)
 
 ### 9.4 통합 미션 시험 (R6), 보고서 시험 기록표와 같은 ID
