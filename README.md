@@ -435,7 +435,7 @@ lerobot-train --dataset.repo_id=local/so101_b2_g4 --dataset.root=/content/data/s
   --batch_size=8 --steps=30000 --num_workers=2 --save_freq=1000 \
   --output_dir=/content/outputs/train/act_b2_g4 --job_name=act_b2_g4
 ```
-설정: ACT 기본값 (chunk_size 100, n_action_steps 100, temporal ensembling 없음), AdamW lr 1e-5, seed 1000, 약 52M 파라미터. T4에서 30,000 step에 2시간 53분 (약 22.7 epoch). loss 6.809 (step 200) → 0.086 (step 30000). 1000 step마다 체크포인트를 저장했고, Drive에는 비교용 10000·20000 step 모델만 남아 있다.(30000 step은 Drive 용량 부족으로 저장 실패).
+설정: ACT 기본값 (chunk_size 100, n_action_steps 100, temporal ensembling 없음), AdamW lr 1e-5, seed 1000, 약 52M 파라미터. T4에서 30,000 step에 2시간 53분 (약 22.7 epoch). loss 6.809 (step 200) → 0.086 (step 30000). 1000 step마다 체크포인트를 저장했고, Drive에는 10000·20000 step 모델만 남아 있다.(30000 step은 Drive 용량 부족으로 저장 실패).
 ![ACT 손실 곡선](docs/evidence/partB2_loss_curve.png)
 
 ### 7.6 실행 (학습한 정책으로 로봇 움직이기)
@@ -451,7 +451,7 @@ lerobot-rollout \
   --dataset.num_episodes=1 --dataset.episode_time_s=40 --dataset.reset_time_s=0 \
   --dataset.single_task="Pick up the cube and put it in the box" --dataset.push_to_hub=false
 ```
-b2_eval.sh로 한 번에 1회씩 실행하고, 두 번째 시도부터 --resume=true를 붙여 같은 데이터셋에 이어 저장한다. 시도 사이(리셋 15 s)에 큐브를 다음 위치에 놓는다. 오른쪽 화살표(→) 키: 현재 시도 일찍 끝내기, Esc 키: 평가 중단.
+b2_eval.sh로 한 번에 1회씩 실행하고, 두 번째 시도부터 --resume=true를 붙여 같은 데이터셋에 이어 저장한다. 시도 사이에 큐브를 다음 위치에 놓는다. 오른쪽 화살표(→) 키: 현재 시도 일찍 끝내기, Esc 키: 평가 중단.
  
 ### 7.7 데이터셋·모델 다운로드
 모델(각 약 180 MB)과 데이터셋은 용량이 커서 저장소에 넣지 않고 링크로 둔다.
