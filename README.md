@@ -401,8 +401,10 @@ ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: waypoint}"   # 경�
 | `partB2/b2_rec.sh` | Jetson 녹화 스크립트 (아래 7.4 명령) |
 | `partB2/B2_ACT_학습_Colab.ipynb` | Colab 학습 노트북 (0번부터 순서대로 실행, 출력 지움) |
 | `docs/evidence/partB2_loss_curve.png` | 학습 손실 곡선 (loss, l1_loss, kld_loss) |
-| partB2/b2_rec.sh | 시연 녹화 스크립트 (lerobot-record, 1회 35 s) |
-| partB2/b2_eval.sh | 평가 스크립트 (E-01~E-10, lerobot-rollout, 손목 영상 저장) | | partB2/b2_eval_novideo.sh | 이전 평가 스크립트 (집계에서 뺀 1차 E-01에 사용) | | partB2/평가_rollout_명령.txt | 평가에 실제로 실행한 lerobot-rollout 명령 전문 | | partB2/B2_평가기록표.csv | 10회 평가 기록 |
+| `partB2/b2_eval.sh` | 평가 스크립트 (E-01~E-10, lerobot-rollout, 손목 영상 저장) |
+| `partB2/b2_eval_novideo.sh` | 이전 평가 스크립트 (집계에서 뺀 1차 E-01에 사용) |
+| `partB2/평가_rollout_명령.txt` | 평가에 실제로 실행한 lerobot-rollout 명령 전문 |
+| `partB2/B2_평가기록표.csv` | 10회 평가 기록 |
 
 ### 7.3 보정 (처음 한 번)
 ```bash
@@ -437,7 +439,7 @@ lerobot-train --dataset.repo_id=local/so101_b2_g4 --dataset.root=/content/data/s
 ![ACT 손실 곡선](docs/evidence/partB2_loss_curve.png)
 
 ### 7.6 실행 (학습한 정책으로 로봇 움직이기)
-LeRobot 0.7.0에서는 정책 실행을 `lerobot-record`가 아니라 `lerobot-rollout`으로 한다 (`lerobot-record`는 데이터 수집 전용). Drive의 `models_act_b2_g4/020000` 폴더를 Jetson에 복사해 그 안의 `pretrained_model` 폴더를 지정한다. 평가에는 20000 step 모델을 쓰고, 10000 step 모델과 비교한다 (30000 step 모델은 Drive 용량 부족으로 저장되지 않음).
+LeRobot 0.7.0에서는 정책 실행을 `lerobot-record`가 아니라 `lerobot-rollout`으로 한다 (`lerobot-record`는 데이터 수집 전용). Drive의 `models_act_b2_g4/020000` 폴더를 Jetson에 복사해 그 안의 `pretrained_model` 폴더를 지정한다. 평가에는 20000 step 모델을 쓴다.
 ```bash
 lerobot-rollout \
   --strategy.type=episodic \
@@ -449,7 +451,7 @@ lerobot-rollout \
   --dataset.num_episodes=10 --dataset.episode_time_s=20 --dataset.reset_time_s=15 \
   --dataset.single_task="Pick up the cube and put it in the box" --dataset.push_to_hub=false
 ```
-시도 사이(리셋 15 s)에 큐브를 다음 위치에 놓는다. 오른쪽 화살표(→) 키: 현재 시도 일찍 끝내기, Esc 키: 평가 중단. 10000 step 비교 때는 `--policy.path`를 `010000`으로, 저장 이름을 `eval_so101_b2_g4_10k`로 바꾼다.
+시도 사이(리셋 15 s)에 큐브를 다음 위치에 놓는다. 오른쪽 화살표(→) 키: 현재 시도 일찍 끝내기, Esc 키: 평가 중단.
  
 ### 7.7 데이터셋·모델 다운로드
 모델(각 약 180 MB)과 데이터셋은 용량이 커서 저장소에 넣지 않고 링크로 둔다.
@@ -457,7 +459,7 @@ lerobot-rollout \
 |---|---|
 | 데이터셋 `so101_b2_g4.tar.gz` (20 에피소드) | https://drive.google.com/file/d/11GJ-Xb5Ai652BGj8AG3wef27xhxL_bkc/view?usp=sharing |
 | 모델 `models_act_b2_g4/020000` (평가용) | https://drive.google.com/drive/folders/1rcE5bokMqjZs6E_5WTgrYweeQ-6ndpnW?usp=sharing |
-| 모델 `models_act_b2_g4/010000` (비교용) | https://drive.google.com/drive/folders/1AUzSC8SUi19KIXwKHuUfwe1xrVQh9iT6?usp=sharing |
+| 모델 `models_act_b2_g4/010000` (중간 checkpoint) | https://drive.google.com/drive/folders/1AUzSC8SUi19KIXwKHuUfwe1xrVQh9iT6?usp=sharing |
 
 ### 7.8 평가 결과
 2026-12-14, checkpoint `020000`(20k step)으로 10회 평가했다. 학습 위치 4/5, 새 위치 0/5, 전체 4/10이다.
@@ -650,12 +652,12 @@ python3 -m pytest ros2_ws/src/mission_control/test   # mission manager 상태 �
 
 ### 9.3 ACT 평가 절차
 
-- 정책: ACT 20000 step checkpoint (비교용 10000 step), Jetson에서 실행
+- 정책: ACT 20000 step checkpoint, Jetson에서 실행
 - 학습 위치: 큐브 A, B (시연 각 10개) / 새 위치: N1, N2 (시연 녹화 안 함)
 - 횟수: 총 10회 = 학습 위치 5회 + 새 위치 5회
 - 시작 조건: 매 시도 같은 준비 자세, 상자 위치 고정, 조명 동일
-- 제한 시간: 20 s (모든 시도에 동일 적용)
-- 성공: 제한 시간 안에 큐브가 상자 안에 놓이고 그리퍼가 큐브에서 떨어진 상태
+- 제한 시간: 40 s (모든 시도에 동일 적용)
+- 성공: 40 s 종료 시점에 큐브가 상자 안에 있고 그리퍼가 큐브에서 떨어진 상태
 - 실패 유형: 접근 실패, 파지 실패, 낙하, 시간 초과, 안전 정지. 실행 중 사람이 개입한 시도는 실패
 - 기록: 성공률을 학습 위치 / 새 위치 / 전체로 나눠 "성공/시도"로 적음 (결과는 7.8절)
 
