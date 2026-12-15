@@ -174,6 +174,8 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$(dirname $ISAAC_PY)/exts/isaacsim.ros2.
 
 로그에 `Attempting to load internal rclpy for ROS Distro: jazzy` → `rclpy loaded` 가 나오면 정상이다. `ROS_DOMAIN_ID` 는 ROS 노드 터미널과 같아야 한다.
 
+**같은 네트워크(실습실 와이파이 등)에 다른 ROS 2 장비가 있으면** 기본 도메인 0 에서 그 장비의 `/tf`·`/robot_description`·`/cmd_vel` 등이 섞여 오작동할 수 있다. Isaac 터미널과 ROS 노드 터미널 모두에 같은 값을 설정한다 (예: `export ROS_DOMAIN_ID=37`). `ros2 topic list` 에 `/duckie/...`·`/so101/...`·`/sim/...`·`/clock` 외의 토픽이 보이면 다른 장비가 섞인 것이다.
+
 **Docker 로 실행 (Isaac Sim 5.1 을 설치하지 않은 PC)**: `tools/isaac51_docker.sh` 가 `nvcr.io/nvidia/isaac-sim:5.1.0` 컨테이너 안에서 같은 스크립트를 실행한다. 위 환경변수는 스크립트가 설정하므로 `$ISAAC_PY` 자리에 그대로 쓰면 된다.
 
 ```bash
@@ -388,6 +390,26 @@ ros2 topic pub -t 3 /so101/mode std_msgs/msg/String "{data: waypoint}"   # 경�
 - Part A 적재함 중심 (0.850, 0.711)에 맞추려면 SO-101 베이스를 월드 (1.05, 0.711), 방향 +90°에 둔다. 이때 큐브는 월드 (1.05, 0.911)로, 적재 구역 판(중심 (1.06, 0.93)) 안에 놓인다.
 - 이 배치로 만든 통합 장면과 실행 방법은 4.2절·8절.
 
+
+### 6.6 통합 미션 시험 기록표 (R6)
+
+팀 공통 환경(Ubuntu 24.04, ROS 2 Jazzy, Isaac Sim 5.1.0, Python 3.11)에서 I-01~I-04 를 실행해 이 표에 적는다 (시험 방법 9.4절). 성공한 시도만이 아니라 모든 시도를 적는다.
+
+| 시도 | ID | 출발 조건 | 결과 | 주행 / 적재 / 전체 (s) | 큐브 최종 위치 (m, 월드) | 적재함 안 | 도킹 오차 (e_long, e_lat cm, e_yaw °) | 실패 원인 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | I-01 | A-01 | **성공** (Part A 수정 전 코드 a61eab2) | 13.95 / 19.50 / 33.45 | (0.846, 0.710, 0.045) | O (중심에서 1.14, 0.34 cm) | 0.24, 0.08, −0.31 | - |
+| 2 | I-02 | A-02 | **성공** (a61eab2) | 13.45 / 19.50 / 32.95 | (0.846, 0.710, 0.045) | O (1.12, 0.33 cm) | 0.26, 0.07, −0.33 | - |
+| 3 | I-03 | A-05 | **성공** (a61eab2, 제자리 회전 재탐색 1회) | 15.10 / 19.50 / 34.60 ※ | (0.846, 0.710, 0.045) | O (1.13, 0.35 cm) | 0.24, 0.07, −0.33 | - |
+| 4 | I-04 | A-04 | **성공** (a61eab2) | 8.25 / 19.50 / 27.75 | (0.846, 0.710, 0.045) | O (1.17, 0.34 cm) | 0.21, 0.07, −0.30 | - |
+| 5 | I-01 | A-01 | **성공** (Part A 수정 반영 51df23f) | 13.90 / 19.50 / 33.40 | (0.847, 0.711, 0.045) | O (1.02, 0.27 cm) | 0.39, 0.07, −0.33 | - |
+| 6 | I-02 | A-02 | **성공** (51df23f) | 13.45 / 19.50 / 32.95 | (0.846, 0.710, 0.045) | O (1.02, 0.34 cm) | 0.35, 0.07, −0.35 | - |
+| 7 | I-03 | A-05 | **성공** (51df23f, 제자리 회전 재탐색 1회) | 14.30 / 19.50 / 33.80 | (0.846, 0.710, 0.045) | O (1.25, 0.34 cm) | 0.14, 0.08, −0.32 | - |
+| 8 | I-04 | A-04 | **성공** (51df23f) | 8.25 / 19.50 / 27.75 ※ | (0.846, 0.710, 0.045) | O (1.18, 0.35 cm) | 0.20, 0.07, −0.33 | - |
+| 9 | I-04 | A-04 | **성공** (evaluator 수정 2eaacd3) | 8.30 / 19.50 / 27.80 | (0.846, 0.710, 0.045) | O (1.04, 0.34 cm) | 0.34, 0.07, −0.33 | - |
+
+환경: ROS 노드 Ubuntu 24.04.5 + ROS 2 Jazzy (rclpy 7.1.13, Python 3.12, Docker), Isaac Sim 5.1.0 (pip, conda, Python 3.11) 내장 Jazzy 브리지, RTX 5060 Laptop, `ROS_DOMAIN_ID=37`, 2026-12-12. 시간은 시뮬레이션 시간. 시험마다 Isaac 을 새로 실행했고 사람 개입·순간이동 없음, 모든 성공 시도에서 놓은 뒤 이동량 0.0 mm. 증빙(시도 5~8): `docs/evidence/mission_r6_jazzy/` (결과·도킹·상태 CSV, launch 로그, 시험별 영상 `video/I-0x_jazzy_1x.mp4`, 단계별 화면 `screenshots/`). 시도 1~4 는 `docs/evidence/mission_r6_jazzy_a61eab2/`, 시도 9 는 `docs/evidence/mission_r6_jazzy/attempt9_2eaacd3/` 에 같은 구성으로 있다. 시험·녹화 스크립트는 `tools/jazzy_test/`. 영상은 녹화 전용 고정 카메라 2개(전경, 적재 구역)를 `--extra-usd` 로 덧붙여 Isaac 카메라 토픽 4개를 합성한 것이다 (배속·편집 없음).
+
+※ 시도 3·8: `mission_results.csv` 에는 주행·전체 시간이 각각 33.71 / 53.21 s, 27.31 / 46.81 s 로 기록됐다. `mission_evaluator` 가 latched `/mission/state`(DRIVING) 를 `/clock` 을 받기 전에 받아 출발 시각이 0 으로 잡힌 측정 오류다 (t_drive 가 LOADING 의 시뮬레이션 시각과 같음). 표에는 `mission_log.csv` 의 상태 전이 시각(DRIVING → LOADING → DONE)으로 다시 계산한 값을 적었다. 성공 판정은 DONE 뒤 상대 시간으로 하므로 영향이 없다. 이 오류는 `mission_evaluator` 가 `/clock` 전에 받은 상태를 첫 `/clock` 뒤에 처리하도록 고쳤다: 같은 순서(latched DRIVING → `/clock`)를 일부러 만든 재현 시험에서 수정 전 108.05 s, 수정 후 8.05 s (기대 8.00 s), `docs/evidence/evaluator_clock_fix/`, 수정 후 Isaac 에서 다시 돌린 I-04 는 CSV 에 바로 8.30 / 19.50 / 27.80 s, 성공으로 기록됐다.
 
 ## 7. Part B-2: 실물 SO-101 ACT
 담당: 이주은. 손목 카메라 영상과 관절값으로 ACT 정책을 모방학습해 실물 SO-101이 큐브를 상자에 넣게 한다. 자세한 설계·평가는 Part B-2 보고서 참고.
@@ -628,6 +650,8 @@ ros2 run duckie_control run_test.sh A-02     # 또는 ros2_ws/src/duckie_control
 
 결과 (Isaac Sim 5.1, Docker, 2026-12-12, 조건마다 3회): **15/15 성공**, 라인 이탈 0회, 최대 정지 오차 |e_long| 0.11 cm, |e_lat| 0.08 cm, |e_yaw| 0.33°. 자세한 표는 `docs/partA_report.md` 4.1절, 원본은 `docs/evidence/partA_results_isaac51.csv` (물리 자체 시험 `docs/evidence/selftest_physics_isaac51.json`).
 
+Ubuntu 24.04 / ROS 2 Jazzy 재시험 (Part A 수정 반영 코드 51df23f, Isaac Sim 5.1 내장 Jazzy 브리지, 2026-12-12, 조건마다 3회): **15/15 성공**, 라인 이탈 0회, 라인 놓침은 A-05 에서만 매번 1회(재탐색 성공), 최대 라인 편차 1.83 cm, 최대 정지 오차 |e_long| 0.28 cm, |e_lat| 0.08 cm, |e_yaw| 0.35°. 주행 시간은 위 결과와 0.1 s 안쪽으로 같다 (A-01 14.93~14.97 s, A-02 14.37~14.42 s, A-03 14.68~14.73 s, A-04 9.25~9.35 s, A-05 15.40~15.45 s). e_long 이 위 결과(≤ 0.11 cm)보다 0.1~0.2 cm 큰데, 녹화용 카메라 2개를 더 렌더링한 상태였다 (원인 확인은 안 함). 원본 `docs/evidence/partA_results_jazzy.csv`, 도착·재탐색 화면과 15회 연속 녹화 영상(`partA_jazzy_1x.mp4`, 8분 20초, 배속·편집 없음) `docs/evidence/partA_jazzy/`.
+
 5개 조건을 3회씩 한 번에 돌리기 (시뮬레이터와 `partA.launch.py` 가 켜진 상태에서):
 
 ```bash
@@ -688,7 +712,7 @@ ros2 run mission_control mission_test.sh I-02
 
 성공 판정 (`mission_results.csv` `success`): mission manager 가 `DONE`(LED blue)이고, `DONE` 2 s·5 s 뒤 두 번 모두 큐브 중심이 적재함 안쪽(벽 두께·큐브 크기 반영, ±2.45 cm)이며 벽 윗면(z 0.05 m)보다 낮고, 두 시점 사이 이동이 5 mm 이하. 큐브 위치는 Isaac `/sim/cube/pose`(평가 전용)로 잰다. 보고서 기록표에는 결과, 단계별 시간(`t_drive_s`, `t_load_s`, `t_total_s`), 큐브 최종 위치, 도킹 오차(`mission_dock.csv`), 실패 원인을 옮긴다.
 
-결과: _(Isaac Sim 5.1 에서 시험 후 기입)_
+결과 (Ubuntu 24.04 / ROS 2 Jazzy, Isaac Sim 5.1, 2026-12-12): Part A 수정 반영 코드(51df23f)에서 I-01~I-04 **4/4 성공**, 수정 전 코드(a61eab2)에서도 4/4 성공. `mission_evaluator` 수정(2eaacd3) 뒤 다시 돌린 I-04 도 성공 (9회 중 9회). 큐브는 매번 적재함 중심에서 1.3 cm 안, 놓은 뒤 이동 0.0 mm. 전체 기록표 6.6절, 증빙 `docs/evidence/mission_r6_jazzy/`.
 
 ## 10. 팀원 및 역할
 

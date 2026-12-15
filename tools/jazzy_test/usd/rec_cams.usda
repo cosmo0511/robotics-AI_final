@@ -1,0 +1,122 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+)
+
+over "World"
+{
+    def Camera "OverviewCam"
+    {
+        float focalLength = 17.0
+        float2 clippingRange = (0.01, 50)
+        matrix4d xformOp:transform = ( (0.724416, -0.689363, 0.000000, 0.000000), (0.326360, 0.342955, 0.880836, 0.000000), (-0.607216, -0.638091, 0.473422, 0.000000), (0.380000, 0.180000, 0.520000, 1.000000) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+    def Camera "TrackCam"
+    {
+        float focalLength = 17.0
+        float2 clippingRange = (0.01, 50)
+        matrix4d xformOp:transform = ( (1.000000, -0.000000, 0.000000, 0.000000), (0.000000, 0.794768, 0.606914, 0.000000), (-0.000000, -0.606914, 0.794768, 0.000000), (0.550000, -0.420000, 1.100000, 1.000000) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}
+
+def "RecCamGraph"
+{
+    def OmniGraph "OverviewCamGraph"
+    {
+        token evaluationMode = "Automatic"
+        token evaluator:type = "execution"
+        token fabricCacheBacking = "StageWithoutHistory"
+        int2 fileFormatVersion = (1, 9)
+        token pipelineStage = "pipelineStageSimulation"
+        def OmniGraphNode "OnPlaybackTick"
+        {
+            token node:type = "omni.graph.action.OnPlaybackTick"
+            int node:typeVersion = 2
+            custom uint outputs:tick (customData = {bool isExecution = 1})
+        }
+        def OmniGraphNode "Context"
+        {
+            token node:type = "isaacsim.ros2.bridge.ROS2Context"
+            int node:typeVersion = 2
+            custom bool inputs:useDomainIDEnvVar = 1
+            custom uint64 outputs:context
+        }
+        def OmniGraphNode "RenderProduct"
+        {
+            token node:type = "isaacsim.core.nodes.IsaacCreateRenderProduct"
+            int node:typeVersion = 2
+            custom uint inputs:execIn (customData = {bool isExecution = 1})
+            prepend uint inputs:execIn.connect = </RecCamGraph/OverviewCamGraph/OnPlaybackTick.outputs:tick>
+            rel inputs:cameraPrim = </World/OverviewCam>
+            custom uint inputs:width = 960
+            custom uint inputs:height = 720
+            custom uint outputs:execOut (customData = {bool isExecution = 1})
+            custom token outputs:renderProductPath
+        }
+        def OmniGraphNode "CameraRgb"
+        {
+            token node:type = "isaacsim.ros2.bridge.ROS2CameraHelper"
+            int node:typeVersion = 2
+            custom uint inputs:execIn (customData = {bool isExecution = 1})
+            prepend uint inputs:execIn.connect = </RecCamGraph/OverviewCamGraph/RenderProduct.outputs:execOut>
+            custom token inputs:renderProductPath
+            prepend token inputs:renderProductPath.connect = </RecCamGraph/OverviewCamGraph/RenderProduct.outputs:renderProductPath>
+            custom uint64 inputs:context
+            prepend uint64 inputs:context.connect = </RecCamGraph/OverviewCamGraph/Context.outputs:context>
+            custom string inputs:topicName = "sim/overview_cam/image_raw"
+            custom token inputs:type = "rgb"
+            custom string inputs:frameId = "world"
+            custom uint inputs:frameSkipCount = 3
+        }
+    }
+    def OmniGraph "TrackCamGraph"
+    {
+        token evaluationMode = "Automatic"
+        token evaluator:type = "execution"
+        token fabricCacheBacking = "StageWithoutHistory"
+        int2 fileFormatVersion = (1, 9)
+        token pipelineStage = "pipelineStageSimulation"
+        def OmniGraphNode "OnPlaybackTick"
+        {
+            token node:type = "omni.graph.action.OnPlaybackTick"
+            int node:typeVersion = 2
+            custom uint outputs:tick (customData = {bool isExecution = 1})
+        }
+        def OmniGraphNode "Context"
+        {
+            token node:type = "isaacsim.ros2.bridge.ROS2Context"
+            int node:typeVersion = 2
+            custom bool inputs:useDomainIDEnvVar = 1
+            custom uint64 outputs:context
+        }
+        def OmniGraphNode "RenderProduct"
+        {
+            token node:type = "isaacsim.core.nodes.IsaacCreateRenderProduct"
+            int node:typeVersion = 2
+            custom uint inputs:execIn (customData = {bool isExecution = 1})
+            prepend uint inputs:execIn.connect = </RecCamGraph/TrackCamGraph/OnPlaybackTick.outputs:tick>
+            rel inputs:cameraPrim = </World/TrackCam>
+            custom uint inputs:width = 960
+            custom uint inputs:height = 720
+            custom uint outputs:execOut (customData = {bool isExecution = 1})
+            custom token outputs:renderProductPath
+        }
+        def OmniGraphNode "CameraRgb"
+        {
+            token node:type = "isaacsim.ros2.bridge.ROS2CameraHelper"
+            int node:typeVersion = 2
+            custom uint inputs:execIn (customData = {bool isExecution = 1})
+            prepend uint inputs:execIn.connect = </RecCamGraph/TrackCamGraph/RenderProduct.outputs:execOut>
+            custom token inputs:renderProductPath
+            prepend token inputs:renderProductPath.connect = </RecCamGraph/TrackCamGraph/RenderProduct.outputs:renderProductPath>
+            custom uint64 inputs:context
+            prepend uint64 inputs:context.connect = </RecCamGraph/TrackCamGraph/Context.outputs:context>
+            custom string inputs:topicName = "sim/track_cam/image_raw"
+            custom token inputs:type = "rgb"
+            custom string inputs:frameId = "world"
+            custom uint inputs:frameSkipCount = 3
+        }
+    }
+}

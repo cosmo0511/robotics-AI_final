@@ -1,0 +1,2 @@
+wall_time,test_id,start_cond,result,stop_reason,t_drive_s,t_load_s,t_total_s,cube_x,cube_y,cube_z,cube_rel_x,cube_rel_y,in_bed,moved_mm,success
+2026-12-12 15:15:46,RACE,,DONE,,108.05,19.50,127.55,,,,,,no_ground_truth,,False

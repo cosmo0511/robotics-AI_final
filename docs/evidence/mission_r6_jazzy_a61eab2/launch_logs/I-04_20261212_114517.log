@@ -1,0 +1,92 @@
+[INFO] [launch]: All log files can be found below /tmp/roslog/2026-12-12-11-45-20-962851-kms-80
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [duckie_base-1]: process started with pid [89]
+[INFO] [line_follower-2]: process started with pid [90]
+[INFO] [dock_evaluator-3]: process started with pid [91]
+[INFO] [robot_state_publisher-4]: process started with pid [92]
+[INFO] [waypoint_node-5]: process started with pid [93]
+[INFO] [mission_manager-6]: process started with pid [94]
+[INFO] [mission_evaluator-7]: process started with pid [95]
+[robot_state_publisher-4] [INFO] [1797075921.175238489] [duckie_state_publisher]: Robot initialized
+[mission_evaluator-7] [INFO] [1797075921.612101811] [mission_evaluator]: results -> /home/u/duckie_tests/mission_results.csv
+[waypoint_node-5] [INFO] [1797075921.661522804] [so101_waypoint]: joint command log: /home/u/duckie_tests/so101_joint_logs/joint_log_20261212_114521.csv
+[mission_manager-6] [INFO] [1797075921.697998844] [mission_manager]: [WAIT_READY] WAIT_READY (test I-04, log /home/u/duckie_tests/mission_log.csv)
+[duckie_base-1] [INFO] [1797075921.758865640] [duckie_base]: duckie_base 시작: r=0.02 m, L=0.1 m, 바퀴 최대 10.0 rad/s
+[dock_evaluator-3] [INFO] [1797075921.848346388] [dock_evaluator]: 도킹 목표(바퀴축): x=0.850 y=0.696 yaw=90.0deg, CSV=/home/u/duckie_tests/mission_dock.csv
+[line_follower-2] [INFO] [1797075921.871554355] [line_follower]: 상태 -> IDLE
+[line_follower-2] [INFO] [1797075921.872448948] [line_follower]: line_follower 시작: stop_row=170.0, v_max=0.12, kp=2.2
+[duckie_base-1] [INFO] [1797075923.573529296] [duckie_base]: 바퀴 명령 출처: none
+[duckie_base-1] [INFO] [1797075923.976827156] [duckie_base]: 바퀴 명령 출처: cmd_vel
+[mission_manager-6] [INFO] [1797075924.935066355] [mission_manager]: [DRIVING] DRIVING
+[duckie_base-1] [INFO] [1797075924.935142612] [duckie_base]: LED -> off
+[waypoint_node-5] [INFO] [1797075924.935193320] [so101_waypoint]: reset -> IDLE
+[mission_manager-6] [INFO] [1797075924.935948595] [mission_manager]: [DRIVING] LED off: ok
+[mission_manager-6] [INFO] [1797075924.937600848] [mission_manager]: [DRIVING] DRIVING/WAIT_LINE
+[line_follower-2] [INFO] [1797075924.937696693] [line_follower]: 상태 -> WAIT_LINE
+[mission_manager-6] [INFO] [1797075924.938057669] [mission_manager]: [DRIVING] line_follower start: ok 출발 (WAIT_LINE)
+[line_follower-2] [INFO] [1797075924.974755787] [line_follower]: 상태 -> FOLLOW
+[mission_manager-6] [INFO] [1797075924.974964770] [mission_manager]: [DRIVING] DRIVING/FOLLOW
+[mission_manager-6] [INFO] [1797075933.433696007] [mission_manager]: [DRIVING] DRIVING/APPROACH
+[line_follower-2] [INFO] [1797075933.433863520] [line_follower]: 상태 -> APPROACH
+[line_follower-2] [INFO] [1797075935.425509719] [line_follower]: 상태 -> ARRIVED
+[mission_manager-6] [INFO] [1797075935.427097739] [mission_manager]: [DRIVING] DRIVING/ARRIVED
+[line_follower-2] [INFO] [1797075936.100271846] [line_follower]: /mission/arrived 발행 (도킹 정지 완료)
+[mission_manager-6] [INFO] [1797075936.100352692] [mission_manager]: [DRIVING] /mission/arrived True received
+[mission_manager-6] [INFO] [1797075936.100686365] [mission_manager]: [LOADING] LOADING: arrived
+[mission_manager-6] [INFO] [1797075936.100872994] [mission_manager]: [LOADING] /mission/load_start published
+[mission_manager-6] [INFO] [1797075936.101360864] [mission_manager]: [LOADING] LOADING/arm RUNNING
+[duckie_base-1] [INFO] [1797075936.101604163] [duckie_base]: LED -> green
+[waypoint_node-5] [INFO] [1797075936.101610896] [so101_waypoint]: waypoint run START
+[mission_manager-6] [INFO] [1797075936.102058518] [mission_manager]: [LOADING] LED green: ok
+[dock_evaluator-3] [INFO] [1797075937.505211852] [dock_evaluator]: 시험 기록: start_condition=A-04, start_note=곡선 구간 중간에서 출발, result=ARRIVED, run_time_s=9.25, max_cte_cm=1.72, off_line=False, line_lost_events=0, e_long_cm=0.21, e_lat_cm=0.07, e_yaw_deg=-0.3, in_dock_tolerance=True, note=
+[waypoint_node-5] [INFO] [1797075940.324573382] [so101_waypoint]: reached: pre_grasp
+[waypoint_node-5] [INFO] [1797075943.848128166] [so101_waypoint]: reached: grasp
+[waypoint_node-5] [INFO] [1797075945.962770640] [so101_waypoint]: reached: close
+[waypoint_node-5] [INFO] [1797075948.779991295] [so101_waypoint]: reached: lift
+[waypoint_node-5] [INFO] [1797075953.025785233] [so101_waypoint]: reached: over_place
+[waypoint_node-5] [INFO] [1797075955.861523658] [so101_waypoint]: reached: place
+[waypoint_node-5] [INFO] [1797075957.280213536] [so101_waypoint]: reached: release
+[waypoint_node-5] [INFO] [1797075959.410724685] [so101_waypoint]: reached: retreat
+[waypoint_node-5] [INFO] [1797075963.670670450] [so101_waypoint]: reached: home_end
+[mission_manager-6] [INFO] [1797075963.671349748] [mission_manager]: [LOADING] LOADING/arm DONE
+[waypoint_node-5] [INFO] [1797075963.671387211] [so101_waypoint]: waypoint run DONE -> /mission/loaded published
+[mission_manager-6] [INFO] [1797075963.671988018] [mission_manager]: [LOADING] /mission/loaded received
+[mission_manager-6] [INFO] [1797075963.672508772] [mission_manager]: [DONE] DONE: loaded
+[duckie_base-1] [INFO] [1797075963.672698758] [duckie_base]: LED -> blue
+[mission_manager-6] [INFO] [1797075963.673383287] [mission_manager]: [DONE] LED blue: ok
+[mission_evaluator-7] [INFO] [1797075970.776643824] [mission_evaluator]: 기록: {'wall_time': '2026-12-12 11:46:10', 'test_id': 'I-04', 'start_cond': 'A-04', 'result': 'DONE', 'stop_reason': '', 't_drive_s': '8.25', 't_load_s': '19.50', 't_total_s': '27.75', 'cube_x': '0.8459', 'cube_y': '0.7102', 'cube_z': '0.0445', 'cube_rel_x': '0.0117', 'cube_rel_y': '0.0034', 'in_bed': True, 'moved_mm': '0.0', 'success': True}
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [mission_evaluator-7]: sending signal 'SIGINT' to process[mission_evaluator-7]
+[INFO] [mission_manager-6]: sending signal 'SIGINT' to process[mission_manager-6]
+[INFO] [waypoint_node-5]: sending signal 'SIGINT' to process[waypoint_node-5]
+[INFO] [robot_state_publisher-4]: sending signal 'SIGINT' to process[robot_state_publisher-4]
+[INFO] [dock_evaluator-3]: sending signal 'SIGINT' to process[dock_evaluator-3]
+[INFO] [line_follower-2]: sending signal 'SIGINT' to process[line_follower-2]
+[INFO] [duckie_base-1]: sending signal 'SIGINT' to process[duckie_base-1]
+[waypoint_node-5] Traceback (most recent call last):
+[waypoint_node-5]   File "/ws/ros2_ws/install/so101_control/lib/so101_control/waypoint_node", line 33, in <module>
+[waypoint_node-5]     sys.exit(load_entry_point('so101-control', 'console_scripts', 'waypoint_node')())
+[waypoint_node-5]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[waypoint_node-5]   File "/ws/ros2_ws/build/so101_control/so101_control/waypoint_node.py", line 140, in main
+[waypoint_node-5]     rclpy.spin(WaypointNode("--now" in sys.argv))
+[robot_state_publisher-4] [INFO] [1797075970.903552036] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[waypoint_node-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[waypoint_node-5]     executor.spin_once()
+[waypoint_node-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[waypoint_node-5]     self._spin_once_impl(timeout_sec)
+[waypoint_node-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[waypoint_node-5]     handler, entity, node = self.wait_for_ready_callbacks(
+[waypoint_node-5]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[waypoint_node-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[waypoint_node-5]     return next(self._cb_iter)
+[waypoint_node-5]            ^^^^^^^^^^^^^^^^^^^
+[waypoint_node-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 789, in _wait_for_ready_callbacks
+[waypoint_node-5]     wait_set.wait(timeout_nsec)
+[waypoint_node-5] KeyboardInterrupt
+[ERROR] [waypoint_node-5]: process has died [pid 93, exit code -2, cmd '/ws/ros2_ws/install/so101_control/lib/so101_control/waypoint_node --ros-args -r __node:=so101_waypoint --params-file /ws/ros2_ws/install/mission_control/share/mission_control/config/mission.yaml'].
+[INFO] [robot_state_publisher-4]: process has finished cleanly [pid 92]
+[INFO] [mission_manager-6]: process has finished cleanly [pid 94]
+[INFO] [mission_evaluator-7]: process has finished cleanly [pid 95]
+[INFO] [duckie_base-1]: process has finished cleanly [pid 89]
+[INFO] [dock_evaluator-3]: process has finished cleanly [pid 91]
+[INFO] [line_follower-2]: process has finished cleanly [pid 90]
