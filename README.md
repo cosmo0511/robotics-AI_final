@@ -3,7 +3,7 @@
 Isaac Sim 안에서 직접 만든 Duckiebot이 카메라 영상만으로 검은 라인을 따라가 빨간 정지선에서 도킹하고, SO-101이 큐브를 적재함에 싣는 통합 미션.
 
 저장소: https://github.com/cosmo0511/robotics-AI_final  
-Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_demo_A01.mp4) (34초, 배속 없음). 팀 1분 시연 영상: _(링크 추가 예정)_
+Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_demo_A01.mp4) (34초, 배속 없음). 팀 1분 시연 영상: [docs/evidence/team_demo_1min.mp4](docs/evidence/team_demo_1min.mp4) (56.7초, 1배속, Part A·B-1·통합 미션 시뮬레이션 + Part B-2 실물)
 
 > Part A(5절), Part B-1(6절), Part B-2(7절), 통합 미션(8절)을 모두 담았다. 통합 미션은 Part A·B-1 코드를 한 장면·한 launch 로 묶고 mission manager 가 1~5단계를 자동 진행한다.
 
@@ -19,7 +19,7 @@ Part A 시연 영상: [docs/evidence/isaac_demo_A01.mp4](docs/evidence/isaac_dem
 | Isaac Sim | **5.1.0 (팀 공통 환경)**. 설치 위치 예: `~/isaacsim` (아래 `ISAAC_PY=~/isaacsim/python.sh`) |
 | Python | ROS 노드: 시스템 python3 (Jazzy 3.12) / Isaac 스크립트: Isaac `python.sh` (5.1 은 3.11) |
 | PyTorch | 2.7.0 + cu128 (Part B-2 ACT 학습용. Part A 는 사용하지 않음) |
-| 개발 PC | RTX 4060 Laptop GPU (Isaac RTX 렌더링·카메라에는 NVIDIA 드라이버가 정상 로딩돼 있어야 함) |
+| 개발 PC | Part A 개발·시험: RTX 4060 Laptop GPU / 통합 미션 시험(6.6절): RTX 5060 Laptop GPU. Isaac RTX 렌더링·카메라에는 NVIDIA 드라이버가 정상 로딩돼 있어야 함 |
 | 실물 장비 | SO-101 leader (`/dev/ttyACM0`) / follower (`/dev/ttyACM1`), Jetson (LeRobot 0.7.0, Docker), 손목 카메라 1대 (OpenCV index 0, 640×480, 25 fps, 추가 카메라 없음). 학습은 Google Colab T4 GPU |
 
 의존 패키지(ROS 노드): `rclpy`, `cv_bridge`, `python3-opencv`, `python3-numpy`, `python3-scipy`(오프라인 시험만), `xacro`, `robot_state_publisher`.
@@ -716,9 +716,11 @@ ros2 run mission_control mission_test.sh I-02
 
 ## 10. 팀원 및 역할
 
-| 팀원 | 담당 |
-|---|---|
-| _홍다경_ | Part A: Duckiebot 모델·ROS 2 제어·라인 추종·도킹 |
-| _김미송_ | Part B-1 |
-| _이주은_ | Part B-2: 실물 SO-101 시연 20개 녹화(b2_rec.sh), Colab ACT 학습(노트북), 실물 평가 10회(b2_eval.sh)와 기록표 |
-| _김송연_ | 통합 미션 |
+| 팀원 | 담당 (구체적 작업·산출물) | 기여도 (%) |
+|---|---|---|
+| 홍다경 | Part A: Duckiebot URDF·USD 모델과 물리 설정, duckie_base(LED 서비스·모터 제어), 영상처리 주행 노드(line_detector.py, follower_core.py, line_follower_node.py), dock_evaluator, R1·R2 시험 | 25 |
+| 김미송 | Part B-1: SO-101 URDF 임포트와 관절 그래프(so101_scene.usd), 경로점 Pick-and-Place(waypoint_node.py), leader arm 원격조작(teleop_node.py, leader_udp_sender.py), R3·R4 시험 | 25 |
+| 이주은 | Part B-2: 실물 SO-101 보정, 시연 20 에피소드 녹화(b2_rec.sh), Colab ACT 학습 노트북(B2_ACT_학습_Colab.ipynb), 실물 평가 10회(b2_eval.sh)와 실패 분석 | 25 |
+| 김송연 | 통합 미션: 통합 장면(build_so101_layer.py, mission_scene.usda), mission_manager·mission_evaluator, mission.launch.py, R6 시험 | 25 |
+
+기여도는 보고서 표 18과 같다 (합계 100 %).
